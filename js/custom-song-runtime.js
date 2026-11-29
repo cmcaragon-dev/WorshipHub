@@ -2287,7 +2287,7 @@ async function deleteSelectedPageSlide(){
     if(multiSelectedPageSlideIndex<0){document.getElementById("multiSlideTitle").value="";document.getElementById("multiSlideText").value="";}
     multiActivePageSlide=null;renderMultiSlides();renderMultiServiceSongs();setMultiSlideStatus("Slide and Service Presentation deleted");multiScreenBroadcast({activePageSlide:null});
 }
-function setMultiSlideStatus(text){const el=document.getElementById("multiSlideStatus");if(el){el.textContent=text;setTimeout(()=>{if(el.textContent===text)el.textContent="";},1500);}}
+function setMultiSlideStatus(text,ms){const el=document.getElementById("multiSlideStatus");if(el){el.textContent=text;setTimeout(()=>{if(el.textContent===text)el.textContent="";},ms||(String(text).length>60?7000:1500));}}
 function castSelectedPageSlide(){const slides=currentServiceSongSlides(),slide=slides[multiSelectedPageSlideIndex];if(!slide){alert("Select a page slide first.");return;}multiActivePageSlide={...slide,index:multiSelectedPageSlideIndex};multiScreenBroadcast({activePageSlide:multiActivePageSlide});setMultiSlideStatus("Slide cast to enabled screens");}
 function stopPageSlideCast(){multiActivePageSlide=null;multiScreenBroadcast({activePageSlide:null});setMultiSlideStatus("Slide cast stopped");}
 const CHORDIO_BIBLE_BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
@@ -2359,10 +2359,12 @@ if(typeof window.chordioUpdateService !== "function"){
             return {...item,_chordioInstanceId:instanceId};
         });
         try{
+            // Firestore rejects `undefined` values; strip them so a valid edit never fails the save.
+            const cleanSongs=JSON.parse(JSON.stringify(updated.songs));
             await setDoc(doc(db,"users",auth.currentUser.uid,"services",id),{
                 name:updated.name,
                 date:updated.date,
-                songs:updated.songs,
+                songs:cleanSongs,
                 updatedAt:serverTimestamp()
             },{merge:true});
             service=updated;
@@ -2387,7 +2389,7 @@ if(typeof window.chordioUpdateService !== "function"){
             return true;
         }catch(error){
             console.error("Unable to update Service Planner from Multi-Screen:",error);
-            alert("Unable to update Service Planner. Please check your Firebase permissions.");
+            alert(error?.code==="permission-denied"?"Unable to update Service Planner: this account is not allowed to edit it. Please sign in again.":"Unable to update Service Planner ("+(error?.code||error?.message||"unknown error")+"). Please check your connection and try again.");
             return false;
         }
     };
@@ -2821,7 +2823,16 @@ function updateMultiScreenLiveStatus(){
     });
 }
 
-function multiScreenOpenAll(){[1,2,3,4].forEach(n=>{if(multiScreenEnabled[n]!==false)multiScreenOpenDisplay(n);});}
+function multiScreenOpenAll(){
+    // Opens every screen that is ticked "Use". All windows are opened synchronously inside the click
+    // so the browser treats them as one user action; blocked pop-ups are reported instead of failing silently.
+    const targets=[1,2,3,4].filter(n=>multiScreenEnabled[n]!==false);
+    if(!targets.length){setMultiSlideStatus("No screen is set to Use. Tick Use in Settings first.");return;}
+    if(!song){setMultiSlideStatus("Select a song first, then open the screens.");return;}
+    targets.forEach(n=>{try{multiScreenOpenDisplay(n);}catch(error){console.warn("Unable to open screen",n,error);}});
+    const blocked=targets.filter(n=>!multiScreenWindows[n]);
+    setMultiSlideStatus(blocked.length?`Allow pop-ups for this site to open Screen ${blocked.join(", ")} (browser blocked it), then press Open screens again.`:`Opened ${targets.length} screen${targets.length>1?"s":""}.`);
+}
 function clearMultiScreenServiceSession(){
     // Closing Multi-Screen ends the currently selected Service Planner session.
     // This prevents the planner from being restored as ACTIVE when the user
@@ -3330,4 +3341,4 @@ onAuthStateChanged(auth,async()=>{
 window.stopService = stopCustomService;
 window.WorshipHubCustomSong={transposeUp:()=>setTranspose(1),transposeDown:()=>setTranspose(-1),getTranspose:()=>transposeSteps,getSong:()=>song,startPresentation:startCustomPresentation,exitPresentation:exitCustomPresentation,loadServiceIndex,refreshSongLibrary:refreshMultiSongLibrary,reload:()=>{song=null;service=null;loading=false;bootPromise=null;load();}};
 
-setInterval(()=>{try{updateMultiScreenLiveStatus();}catch(_){ }},1500);
+setInterval(()=>{if(document.hidden||!document.getElementById("multiScreenControl")?.classList.contains("show"))return;try{updateMultiScreenLiveStatus();}catch(_){ }},1500);

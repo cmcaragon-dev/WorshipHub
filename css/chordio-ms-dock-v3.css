@@ -124,3 +124,55 @@ html body #multiScreenControl#multiScreenControl .ms-drop-chip.has-bg::after{con
 html body #multiScreenControl#multiScreenControl .ms-drop-chip.bg-drop{background:var(--cx-teal);color:var(--cx-on-accent,#fff);border-color:var(--cx-teal)}
 html body.chordio-bg-dragging #multiScreenControl#multiScreenControl .ms-drop-strip{border-color:var(--cx-teal)}
 html body #multiScreenControl#multiScreenControl .ms-upload,html body #multiScreenControl#multiScreenControl .ms-upload *{color:var(--cx-on-accent,#fff)!important;opacity:1!important}
+
+/* ---------- Screen output preview: adaptive layout that fills the pane ----------
+   1 screen  -> one big preview
+   2 screens -> one above the other
+   3 screens -> one big on top, two below
+   4 screens -> 2 x 2, all the same size
+   Each preview keeps the 16:9 shape of a real screen and grows as large as the pane allows. */
+html body #multiScreenControl#multiScreenControl .multi-screen-previews{display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:12px!important}
+html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout{
+  flex:1 1 0;min-height:0;height:100%!important;container-type:size;gap:12px!important;align-content:center!important;grid-auto-rows:auto!important;grid-template-rows:none!important;align-items:center;justify-items:center;
+  --hd:68px;--gp:12px;--pad:16px}
+html body #multiScreenControl#multiScreenControl .preview-count-1 .multi-screen-preview-layout{grid-template-columns:minmax(0,1fr)!important;
+  --W1:calc(100cqw - var(--pad));--H1:calc(100cqh - var(--hd));--W2:var(--W1);--H2:var(--H1)}
+html body #multiScreenControl#multiScreenControl .preview-count-2 .multi-screen-preview-layout{grid-template-columns:minmax(0,1fr)!important;
+  --W1:calc(100cqw - var(--pad));--H1:calc((100cqh - var(--gp)) / 2 - var(--hd));--W2:var(--W1);--H2:var(--H1)}
+html body #multiScreenControl#multiScreenControl .preview-count-3 .multi-screen-preview-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  --W1:calc(100cqw - var(--pad));--H1:calc((100cqh - var(--gp)) * .56 - var(--hd));
+  --W2:calc((100cqw - var(--gp)) / 2 - var(--pad));--H2:calc((100cqh - var(--gp)) * .44 - var(--hd))}
+html body #multiScreenControl#multiScreenControl .preview-count-3 .multi-screen-preview-card:first-child{grid-column:1/-1!important}
+html body #multiScreenControl#multiScreenControl .preview-count-4 .multi-screen-preview-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  --W1:calc((100cqw - var(--gp)) / 2 - var(--pad));--H1:calc((100cqh - var(--gp)) / 2 - var(--hd));--W2:var(--W1);--H2:var(--H1)}
+html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout .multi-screen-preview-card{width:100%;height:auto!important;min-height:0!important}
+html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout .multi-screen-preview-stage{
+  height:auto!important;aspect-ratio:16/9;flex:none!important;margin-inline:auto!important;
+  width:min(var(--W1),calc(max(var(--H1),90px) * 16 / 9))!important}
+html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout .multi-screen-preview-card:not(:first-child) .multi-screen-preview-stage{
+  width:min(var(--W2),calc(max(var(--H2),90px) * 16 / 9))!important}
+html body #multiScreenControl#multiScreenControl .preview-count-2 .multi-screen-preview-card:nth-child(n) .multi-screen-preview-stage{width:min(var(--W1),calc(max(var(--H1),90px) * 16 / 9))!important}
+html body #multiScreenControl#multiScreenControl .preview-count-4 .multi-screen-preview-card:nth-child(n) .multi-screen-preview-stage{width:min(var(--W1),calc(max(var(--H1),90px) * 16 / 9))!important}
+/* with one screen the preview pane gets more room, taken from the lyrics column */
+html body #multiScreenControl#multiScreenControl:has(.preview-count-1) .multi-control-layout{grid-template-columns:minmax(290px,.6fr) minmax(300px,.85fr) minmax(480px,1.9fr)!important}
+html body #multiScreenControl#multiScreenControl:has(.preview-count-2) .multi-control-layout,
+html body #multiScreenControl#multiScreenControl:has(.preview-count-3) .multi-control-layout{grid-template-columns:minmax(290px,.6fr) minmax(300px,.85fr) minmax(520px,1.9fr)!important}
+html body #multiScreenControl#multiScreenControl:has(.preview-count-4) .multi-control-layout{grid-template-columns:minmax(290px,.6fr) minmax(300px,.85fr) minmax(560px,2.1fr)!important}
+/* tablet / phone: panes stack, so previews simply fill the width */
+@media (max-width:1280px){
+  html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout{container-type:normal;height:auto!important;
+    --W1:100%;--W2:100%;--H1:9999px;--H2:9999px}
+  html body #multiScreenControl#multiScreenControl .preview-count-1 .multi-screen-preview-layout,
+  html body #multiScreenControl#multiScreenControl .preview-count-2 .multi-screen-preview-layout{grid-template-columns:minmax(0,1fr)!important}
+  html body #multiScreenControl#multiScreenControl .preview-count-3 .multi-screen-preview-layout,
+  html body #multiScreenControl#multiScreenControl .preview-count-4 .multi-screen-preview-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-1) .multi-control-layout,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-2) .multi-control-layout,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-3) .multi-control-layout,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-4) .multi-control-layout{grid-template-columns:minmax(260px,.9fr) minmax(320px,1.2fr)!important}
+}
+@media (max-width:560px){
+  html body #multiScreenControl#multiScreenControl .preview-count-3 .multi-screen-preview-layout,
+  html body #multiScreenControl#multiScreenControl .preview-count-4 .multi-screen-preview-layout{grid-template-columns:minmax(0,1fr)!important}
+  html body #multiScreenControl#multiScreenControl .preview-count-3 .multi-screen-preview-card:first-child{grid-column:auto!important}
+}

@@ -697,7 +697,7 @@ onAuthStateChanged(auth, async function(user) {
     const cachedServices = getCachedServices(currentUser.uid);
     if (cachedServices.length) {
         services = cachedServices;
-        services.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        services.sort(compareServicesByDate);
         window.services = services;
         if (typeof renderServices === "function") renderServices();
         if (typeof updateDashboard === "function") updateDashboard();
@@ -707,7 +707,7 @@ onAuthStateChanged(auth, async function(user) {
         try {
             const freshServices = await loadServices(currentUser.uid);
             services = Array.isArray(freshServices) ? freshServices : [];
-            services.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+            services.sort(compareServicesByDate);
             window.services = services;
             if (typeof renderServices === "function") renderServices();
             if (typeof updateDashboard === "function") updateDashboard();
@@ -1328,7 +1328,7 @@ window.openServicePlanner = async function(){
         try {
             const freshServices = await loadServices(currentUser.uid);
             services = Array.isArray(freshServices) ? freshServices : [];
-            services.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+            services.sort(compareServicesByDate);
             window.services = services;
         } catch (error) {
             console.error("Unable to refresh Service Planner list:", error);
@@ -1394,11 +1394,7 @@ function renderServices() {
         return;
     }
 
-    services.sort((a, b) => {
-        const ad = String(a?.date || "");
-        const bd = String(b?.date || "");
-        return bd.localeCompare(ad) || String(a?.name || "").localeCompare(String(b?.name || ""));
-    });
+    services.sort(compareServicesByDate);
 
     services.forEach(function(service, serviceIndex) {
         const serviceSongs = Array.isArray(service.songs) ? service.songs : [];
@@ -2388,7 +2384,12 @@ async function printServiceSongs(serviceId) {
                 })
             };
         });
-        window.chordioPrint.open({ heading: `Print service — ${service.name || service.title || "Service Planner"}`, songs: models });
+        const __svcName = service.name || service.title || "Service Planner";
+        let __svcDate = service.date || "";
+        try { if (/^\d{4}-\d{2}-\d{2}$/.test(__svcDate)) __svcDate = new Date(__svcDate + "T00:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }); } catch (e) {}
+        const __footer = __svcDate ? `${__svcName} — ${__svcDate}` : __svcName;
+        models.forEach(m => { m.footer = __footer; });
+        window.chordioPrint.open({ heading: `Print service — ${__svcName}`, songs: models });
         return;
     }
 
@@ -2811,6 +2812,14 @@ function updateCurrentServiceName(){
         : "None";
 
 }
+function compareServicesByDate(a, b) {
+    // Service Planner list: ascending by date (earliest first); undated services go last, then by name.
+    const ad = String(a?.date || ""), bd = String(b?.date || "");
+    if (ad && !bd) return -1;
+    if (!ad && bd) return 1;
+    return ad.localeCompare(bd) || String(a?.name || "").localeCompare(String(b?.name || ""), undefined, { sensitivity: "base", numeric: true });
+}
+window.compareServicesByDate = compareServicesByDate;
 function sortSongs(list) {
 
     return list.sort(function(a, b) {
@@ -2826,13 +2835,7 @@ function sortSongs(list) {
 
 function sortServices() {
 
-    services.sort(function(a, b) {
-
-        return a.name.localeCompare(
-            b.name
-        );
-
-    });
+    services.sort(compareServicesByDate);
 
 }
 
@@ -2961,10 +2964,10 @@ window.chordioCreateService = async function(payload){
         service.id=String(savedId||service.id);
         const idx=services.findIndex(s=>String(s.id)===service.id);
         if(idx>=0) services[idx]={...service}; else services.push({...service});
-        services.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+        services.sort(compareServicesByDate);
         window.services=services;
         renderServices();
-        try{const fresh=await loadServices(currentUser.uid);if(Array.isArray(fresh)){services=fresh;services.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));window.services=services;renderServices();}}catch(_){ }
+        try{const fresh=await loadServices(currentUser.uid);if(Array.isArray(fresh)){services=fresh;services.sort(compareServicesByDate);window.services=services;renderServices();}}catch(_){ }
         return true;
     }catch(error){console.error('V63 create service error',error);alert('Unable to create service.');return false;}
 };

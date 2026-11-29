@@ -42,7 +42,7 @@
     });
     var panel = document.querySelector('[data-feature-panel="lyrics"]');
     if (panel) ['input', 'change', 'click'].forEach(function (t) { panel.addEventListener(t, function () { setTimeout(function () { sample(); seg(); }, 0); }); });
-    setInterval(function () { sample(); seg(); }, 800); // values are also set by the app when a song loads
+    setInterval(function () { if (document.hidden) return; var pn = $('multiScreenControl'); if (!pn || !pn.classList.contains('show')) return; sample(); seg(); }, 800); // values are also set by the app when a song loads
     sample(); seg();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

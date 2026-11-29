@@ -124,7 +124,7 @@
       });
       body.appendChild(cols);sheet.appendChild(body);
       var foot=el("div","cp-foot");
-      foot.appendChild(el("span",null,m.title));
+      foot.appendChild(el("span",null,m.footer||m.title));
       foot.appendChild(el("span",null,"Page "+(pi+1)+" of "+total));
       sheet.appendChild(foot);frag.appendChild(sheet);
     });
