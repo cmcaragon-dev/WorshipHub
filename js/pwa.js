@@ -92,12 +92,37 @@
 
   function registerSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./service-worker.js', { scope: './' }).then(function (registration) {
+    // updateViaCache:'none' makes the browser fetch service-worker.js fresh every time, so a new
+    // release is noticed at once instead of after the browser's own cache expires.
+    navigator.serviceWorker.register('./service-worker.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       console.log('CHORDIO service worker ready:', registration.scope);
-      registration.update().catch(function () {});
+      var check = function () { registration.update().catch(function () {}); };
+      check();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+      window.addEventListener('online', check);
+      setInterval(check, 30 * 60 * 1000);
     }).catch(function (error) {
       console.warn('CHORDIO service worker registration failed:', error);
     });
+    // A new version took over: offer a reload (never reload by itself, an open song editor could lose work).
+    var hadController = !!navigator.serviceWorker.controller;
+    var notified = false;
+    function offerReload() {
+      if (notified || document.getElementById('chordioUpdateBar')) return;
+      notified = true;
+      var bar = document.createElement('div');
+      bar.id = 'chordioUpdateBar';
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;display:flex;gap:12px;align-items:center;' +
+        'background:#0f766e;color:#fff;padding:10px 14px;border-radius:12px;font:600 14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw';
+      bar.innerHTML = '<span>CHORDIO has been updated.</span><button type="button" style="border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">Reload now</button>' +
+        '<button type="button" aria-label="Dismiss" style="border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer">×</button>';
+      bar.children[1].onclick = function () { location.reload(); };
+      bar.children[2].onclick = function () { bar.remove(); };
+      document.body.appendChild(bar);
+    }
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'chordio-updated') offerReload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) offerReload(); });
   }
 
   window.addEventListener('beforeinstallprompt', function (event) {

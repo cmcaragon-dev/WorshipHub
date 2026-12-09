@@ -172,10 +172,26 @@
 
   function doPrint(){
     build();
-    document.body.classList.add("chordio-printing");
-    var done=function(){document.body.classList.remove("chordio-printing");window.removeEventListener("afterprint",done);};
+    var root=document.documentElement,body=document.body;
+    root.classList.add("chordio-printing");body.classList.add("chordio-printing");
+    var finished=false,mq=window.matchMedia?window.matchMedia("print"):null;
+    var done=function(){
+      if(finished)return;finished=true;
+      root.classList.remove("chordio-printing");body.classList.remove("chordio-printing");
+      window.removeEventListener("afterprint",done);document.removeEventListener("pointerdown",early,true);
+      if(mq&&mq.removeEventListener)try{mq.removeEventListener("change",onMq);}catch(e){}
+    };
+    // Some browsers (Firefox, Safari, mobile) return from print() at once while the preview is still being
+    // drawn, so the print layout is removed only when printing has really finished (afterprint),
+    // never on a timer. Fallbacks: the print media query turning off, or the next tap/click on the page.
+    var onMq=function(e){if(!e.matches)setTimeout(done,500);};
+    var early=function(){setTimeout(done,0);};
     window.addEventListener("afterprint",done);
-    setTimeout(function(){window.print();setTimeout(function(){if(!/Mobi|Android/i.test(navigator.userAgent))done();},300);},60);
+    if(mq&&mq.addEventListener)try{mq.addEventListener("change",onMq);}catch(e){}
+    setTimeout(function(){
+      window.print();
+      setTimeout(function(){document.addEventListener("pointerdown",early,true);},1500);
+    },80);
   }
 
   function open(m){

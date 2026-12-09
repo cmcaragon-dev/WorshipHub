@@ -10,6 +10,10 @@ const setDoc=(...a)=>__track(_setDoc(...a));
 const deleteDoc=(...a)=>__track(_deleteDoc(...a));
 
 
+const EMBEDDED_EDITOR = new URLSearchParams(window.location.search).get("embeddedEditor") === "1";
+// In Multi-Screen the parent hands over the exact song being edited. It stands in for the library record
+// until (or unless) the library has loaded, so Edit Song permission is checked, not Add Song.
+let embeddedSource = null;
 const STORAGE_KEY = "worshipHubCustomSongs";
 const DELETED_SONG_TITLES_KEY = "worshipHubDeletedSongTitles";
 const DELETED_SONG_DOC_PREFIX = "__deleted_song__";
@@ -282,7 +286,8 @@ async function findDuplicateSongTitle(title, currentId = null) {
     // song and then compare the song against its own Firebase copy, producing
     // the false "Song Already Available" error.
     if (currentId) {
-        const current = songs.find(song => String(song?.id || "") === String(currentId));
+        const current = songs.find(song => String(song?.id || "") === String(currentId))
+            || (embeddedSource && String(embeddedSource.id || "") === String(currentId) ? embeddedSource : null);
         if (current && normalizeSongTitle(current.title) === normalizedTitle) {
             return null;
         }
@@ -361,6 +366,7 @@ function closeEditor() {
     panel.classList.remove("show");
     panel.setAttribute("aria-hidden", "true");
     editingId = null;
+    if (EMBEDDED_EDITOR) { try { window.parent.postMessage({ type: "chordio-embedded-song-closed" }, "*"); } catch (_) {} }
     duplicateMode = false;
 }
 
@@ -593,6 +599,7 @@ async function refreshCustomSongInServices(updatedSong){
     if(!updatedSong?.id || !auth.currentUser) return;
     try{
         const serviceSnap=await getDocs(collection(db,"users",auth.currentUser.uid,"services"));
+        const writes=[];
         for(const serviceDoc of serviceSnap.docs){
             const data=serviceDoc.data()||{};
             if(!Array.isArray(data.songs)) continue;
@@ -616,14 +623,17 @@ async function refreshCustomSongInServices(updatedSong){
                     transpose:item?.transpose ?? updatedSong.transpose ?? 0
                 };
             });
+            // Only the songs list changes, and all affected services are written at the same time
+            // (one after another made editing slow when a song was in many services).
             if(changed){
-                await setDoc(doc(db,"users",auth.currentUser.uid,"services",serviceDoc.id),{
-                    ...data,
+                writes.push(setDoc(doc(db,"users",auth.currentUser.uid,"services",serviceDoc.id),{
                     songs:nextSongs,
                     updatedAt:serverTimestamp()
-                },{merge:true});
+                },{merge:true}));
             }
         }
+        const results=await Promise.allSettled(writes);
+        results.filter(r=>r.status==="rejected").forEach(r=>console.warn("A Service Planner could not be refreshed:",r.reason));
     }catch(error){
         console.warn("Unable to refresh edited custom song in Service Planner:",error);
         // The master structured song is still saved. custom-song-runtime also refreshes
@@ -890,7 +900,10 @@ async function saveSong() {
 
 async function saveSongInner() {
     const user = auth.currentUser;
-    const existing = editingId ? songs.find(existing => String(existing.id) === String(editingId)) : null;
+    const existing = editingId
+        ? (songs.find(existing => String(existing.id) === String(editingId))
+            || (embeddedSource && String(embeddedSource.id) === String(editingId) ? embeddedSource : null))
+        : null;
     const isAdmin = isAdminUser(user);
     // Duplicating creates a new song. It is intentionally allowed for an admin
     // or a user approved for either Add Song or Edit Song, then the copy opens
@@ -1063,7 +1076,8 @@ function addLineToLast() {
 }
 
 onAuthStateChanged(auth, user => {
-    if (user) loadCustomSongsFromFirebase();
+    // The embedded editor already has its song; reading the whole library there only made it slow.
+    if (user && !EMBEDDED_EDITOR) loadCustomSongsFromFirebase();
 });
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1078,7 +1092,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const incoming = event.data?.song;
         if (!incoming || !incoming.id) return;
         try {
+            embeddedSource = incoming;
             openEditor(incoming);
+            const h=document.querySelector("#songEditorPanel .song-editor-header h2"); if(h) h.textContent="🎵 Edit Song";
+            const hp=document.querySelector("#songEditorPanel .song-editor-header p"); if(hp) hp.textContent="Changes are saved to the song and to every Service Planner that uses it.";
             document.body.classList.add("chordio-embedded-editor-active");
         } catch (error) {
             console.error("Unable to open embedded CHORDIO song editor:", error);

@@ -35,3 +35,32 @@ CHORDIO Multi-Screen review and cleanup - 2026-11-10 (second pass)
 - Multi-Screen no longer shows a blank page when Firebase Auth resolves with no user; it falls back to the local planner snapshot.
 - Service Song panel shows the song count, and its list CSS was consolidated from ~12 conflicting rules into one scrollable rule.
 - Removed unreferenced duplicates (Selah 100/200 data files, import manifests, initial-songs.before-selah-100.js). Their 200 songs are already inside js/initial-songs.js.
+
+CHORDIO fixes - 2026-12-09 (v3.10)
+
+1. Printing (Service Planner and song page)
+- The print layout is now removed only when printing has really finished (afterprint). Before, it was removed
+  300 ms after print() was called, so browsers that return from print() at once (Firefox, Safari, Edge, phones)
+  printed the normal dark app page: a gray page with "Background graphics" on, an empty page with it off.
+- In print the page itself is always white with black text, whatever theme is selected.
+
+2. Editing a song in Multi-Screen
+- The editor now opens in song-editor-embed.html (only the song editor) instead of the whole home page, so it
+  opens in well under a second.
+- The editor no longer downloads the whole song library, and all Service Planners that use the song are updated
+  at the same time instead of one after another.
+- Edit Song permission is checked against the song that was sent from Multi-Screen, so a save is no longer
+  treated as "Add Song" while the library is still loading.
+- Multi-Screen shows the saved song immediately; the library refresh runs afterwards in the background.
+- Cancel / the editor's close button now closes the Multi-Screen editor window.
+
+3. Offline application
+- service-worker.js rewritten: version v15; one file that is missing or slow can no longer break the install;
+  pages, scripts and styles come from the network when online (4 s limit) and from the stored copy when not.
+- Added the files that were missing from the offline copy (login logo, song-editor-embed.html) and the icon
+  font, fonts and Firebase scripts the pages need, so the offline app looks and starts correctly.
+- The app checks for a new version on every start, when you come back to the tab, when you go online and every
+  30 minutes, and shows "CHORDIO has been updated - Reload now".
+- Bump VERSION in service-worker.js with every release.
+- Not used by the app and not stored offline: js/print-preview.js, js/song-edit.js, js/selah-importer.js,
+  js/initial-songs.before-selah-100.js and the data/*Selah* files.

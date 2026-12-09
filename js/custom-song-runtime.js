@@ -2072,7 +2072,7 @@ function openEmbeddedMultiSongEditor(songId, sourceSong=null){
     modal.id="multiSongEditorModal";
     modal.className="multi-song-editor-modal";
     modal.setAttribute("aria-label","Edit Song");
-    modal.innerHTML=`<div class="multi-song-editor-backdrop" data-close-editor="1"></div><section class="multi-song-editor-dialog" role="document"><div class="multi-song-editor-head"><strong>EDIT SONG</strong><button type="button" class="multi-song-editor-close" aria-label="Close">✕</button></div><iframe title="CHORDIO Song Editor" src="index.html?editSong=${encodeURIComponent(songId)}&embeddedEditor=1" loading="eager"></iframe></section>`;
+    modal.innerHTML=`<div class="multi-song-editor-backdrop" data-close-editor="1"></div><section class="multi-song-editor-dialog" role="document"><div class="multi-song-editor-head"><strong>EDIT SONG</strong><button type="button" class="multi-song-editor-close" aria-label="Close">✕</button></div><iframe title="CHORDIO Song Editor" src="song-editor-embed.html?editSong=${encodeURIComponent(songId)}&embeddedEditor=1&serviceId=${encodeURIComponent(String(service?.id||""))}" loading="eager"></iframe></section>`;
     document.body.appendChild(modal);
     try{ modal.showModal(); }catch(_){ modal.setAttribute("open",""); }
     const close=()=>{ try{ if(modal.open) modal.close(); }catch(_){} modal.remove(); };
@@ -2086,6 +2086,7 @@ function openEmbeddedMultiSongEditor(songId, sourceSong=null){
     modal.querySelector("[data-close-editor]")?.addEventListener("click",close);
     window.addEventListener("message",function handler(ev){
         if(ev.source!==modal.querySelector("iframe")?.contentWindow) return;
+        if(ev.data?.type==="chordio-embedded-song-closed"){ window.removeEventListener("message",handler); close(); return; }
         if(ev.data?.type!=="chordio-embedded-song-saved") return;
         window.removeEventListener("message",handler);
         close();
@@ -2096,13 +2097,19 @@ function openEmbeddedMultiSongEditor(songId, sourceSong=null){
                     const snap=await getDoc(doc(db,"users",auth.currentUser.uid,"services",String(serviceId)));
                     if(snap.exists()) service={id:snap.id,...snap.data()};
                 }
-                if(ev.data.song) await refreshActiveServiceOccurrenceFromMaster(ev.data.song);
-                await refreshMultiSongLibrary();
+                if(ev.data.song){
+                    // Show the saved song at once from what the editor sent back; the full library
+                    // refresh below runs afterwards in the background.
+                    const sv=ev.data.song,li=worshipHubSongs.findIndex(x=>String(x?.id||"")===String(sv.id));
+                    if(li>=0) worshipHubSongs[li]={...worshipHubSongs[li],...sv}; else worshipHubSongs.push(sv);
+                    multiSongLibraryCache=null;
+                    await refreshActiveServiceOccurrenceFromMaster(sv);
+                }
                 renderMultiServiceSongs();
-                renderMultiAddSongList();
                 renderMultiScreenControl();
                 multiScreenBroadcast({});
-                setMultiSlideStatus(`"${ev.data.song?.title||"Song"}" updated`);
+                setMultiSlideStatus(`"${ev.data.song?.title||"Song"}" saved and updated on screen`);
+                void refreshMultiSongLibrary().then(()=>renderMultiAddSongList()).catch(()=>{});
             }catch(error){console.warn("Unable to refresh Multi Screen after embedded song edit:",error);}
         })();
     },{once:false});

@@ -44,9 +44,18 @@
 @media (max-width:560px){#chordioPrintDlg .cp-bar{padding:10px 12px}#chordioPrintDlg .cp-view{padding:10px}}
 
 @media print{
+  /* Whatever the app theme is, a printed page is white with black text. Without this a dark theme
+     printed a gray page (background graphics on) or an empty one (background graphics off). */
+  html.chordio-printing,html:has(body.chordio-printing){background:#fff!important;color:#000!important;color-scheme:light!important}
   html body.chordio-printing>*:not(#chordioPrintDoc){display:none!important}
   html body.chordio-printing{margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;height:auto!important}
   html body.chordio-printing #chordioPrintDoc{display:block!important;position:static!important}
   html body.chordio-printing #chordioPrintDoc .cp-sheet{break-after:page;page-break-after:always;margin:0;box-shadow:none;zoom:1!important}
   html body.chordio-printing #chordioPrintDoc .cp-sheet:last-child{break-after:auto;page-break-after:auto}
+}
+
+/* Print safety for every page: never print the dark theme as gray, never print light text on white. */
+@media print{
+  html,body{background:#fff!important;color:#000!important;color-scheme:light!important}
+  html body.chordio-printing #chordioPrintDoc,html body.chordio-printing #chordioPrintDoc *{visibility:visible!important}
 }
