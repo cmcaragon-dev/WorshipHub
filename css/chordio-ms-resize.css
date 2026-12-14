@@ -1,0 +1,46 @@
+/* Multi-Screen: adjustable pane dividers (song list | lyrics | screen preview) */
+@media (min-width:1281px){
+  html body #multiScreenControl#multiScreenControl .multi-control-layout.ms-resizable{
+    grid-template-columns:
+      minmax(200px,var(--ms-f1,.7fr)) 12px
+      minmax(240px,var(--ms-f2,1.1fr)) 12px
+      minmax(280px,var(--ms-f3,1.4fr))!important;
+    gap:0!important;
+  }
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-1) .multi-control-layout.ms-resizable,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-2) .multi-control-layout.ms-resizable,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-3) .multi-control-layout.ms-resizable,
+  html body #multiScreenControl#multiScreenControl:has(.preview-count-4) .multi-control-layout.ms-resizable{
+    grid-template-columns:
+      minmax(200px,var(--ms-f1,.7fr)) 12px
+      minmax(240px,var(--ms-f2,1.1fr)) 12px
+      minmax(280px,var(--ms-f3,1.4fr))!important;
+  }
+  .ms-splitter{
+    display:flex;align-items:stretch;justify-content:center;cursor:col-resize;touch-action:none;user-select:none;
+    outline:none;position:relative;
+  }
+  .ms-splitter::before{
+    content:"";width:4px;border-radius:4px;background:rgba(128,140,155,.35);transition:background .15s,width .15s;
+  }
+  .ms-splitter::after{ /* grip dots */
+    content:"";position:absolute;top:50%;left:50%;width:4px;height:28px;transform:translate(-50%,-50%);
+    background:radial-gradient(circle,rgba(255,255,255,.75) 1.2px,transparent 1.6px) center/4px 7px repeat-y;
+    pointer-events:none;
+  }
+  .ms-splitter:hover::before,.ms-splitter:focus-visible::before,.ms-splitter.dragging::before{background:#c79d00;width:5px}
+  body.ms-resizing{cursor:col-resize!important;user-select:none!important}
+  body.ms-resizing iframe{pointer-events:none}
+}
+@media (max-width:1280px){ .ms-splitter{display:none!important} }
+
+/* Smaller lyrics in the "selected part" lyrics preview */
+html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-part-preview-section-lines>div{
+  font-size:clamp(11px,.8vw,13.5px)!important;line-height:1.4!important;
+}
+html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-part-preview-section-title{
+  font-size:10px!important;
+}
+html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-part-preview-section{
+  padding:7px 12px 8px 16px!important;
+}
