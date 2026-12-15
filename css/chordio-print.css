@@ -38,7 +38,7 @@
 #chordioPrintDlg .cp-go{background:#c00000;color:#fff}
 #chordioPrintDlg .cp-x{border:1px solid var(--cx-line,rgba(255,255,255,.25))}
 #chordioPrintDlg .cp-go:focus-visible,#chordioPrintDlg .cp-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#chordioPrintDlg .cp-view{flex:1;overflow:auto;padding:18px;background:#2a3042;display:flex;flex-direction:column;align-items:center;gap:16px}
+#chordioPrintDlg .cp-view{flex:1;overflow:auto;padding:18px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:16px}
 #chordioPrintDlg .cp-view .cp-sheet{flex:none;box-shadow:0 4px 22px rgba(0,0,0,.45)}
 #chordioPrintDlg .cp-count{font-size:12px;opacity:.75}
 @media (max-width:560px){#chordioPrintDlg .cp-bar{padding:10px 12px}#chordioPrintDlg .cp-view{padding:10px}}
@@ -58,4 +58,12 @@
 @media print{
   html,body{background:#fff!important;color:#000!important;color-scheme:light!important}
   html body.chordio-printing #chordioPrintDoc,html body.chordio-printing #chordioPrintDoc *{visibility:visible!important}
+}
+
+/* Service Planner / song print: plain white paper, no gray backdrop, shadow or frame around the pages */
+#chordioPrintDlg .cp-view .cp-sheet{box-shadow:none!important;outline:1px solid #c9cfda}
+@media print{
+  #chordioPrintDlg{display:none!important}
+  html body.chordio-printing #chordioPrintDoc,
+  html body.chordio-printing #chordioPrintDoc .cp-sheet{background:#fff!important;box-shadow:none!important;outline:0!important;border:0!important}
 }

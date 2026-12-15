@@ -2442,7 +2442,7 @@ async function printServiceSongs(serviceId) {
       body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-footer .service-print-footer-left{color:#777!important;}
       body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-footer .service-print-footer-right{margin-left:auto!important;color:#555!important;white-space:nowrap!important;}
       @page{size:A4 landscape;margin:0;}
-      @media screen{body.worshiphub-service-printing #worshipHubServicePrintRoot{position:fixed!important;inset:0!important;z-index:999999!important;background:#e9edf2!important;overflow:auto!important;}body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-song{margin:0 auto 18px!important;box-shadow:0 4px 18px rgba(0,0,0,.12)!important;}}
+      @media screen{body.worshiphub-service-printing #worshipHubServicePrintRoot{position:fixed!important;inset:0!important;z-index:999999!important;background:#fff!important;overflow:auto!important;}body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-song{margin:0 auto 18px!important;box-shadow:0 4px 18px rgba(0,0,0,.12)!important;}}
       @media print{body.worshiphub-service-printing>*:not(#worshipHubServicePrintRoot){display:none!important;}body.worshiphub-service-printing #worshipHubServicePrintRoot{display:block!important;position:static!important;background:#fff!important;}body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-song{box-shadow:none!important;margin:0!important;width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;overflow:hidden!important;break-before:auto!important;break-after:page!important;page-break-before:auto!important;page-break-after:always!important;}body.worshiphub-service-printing #worshipHubServicePrintRoot .service-print-song:last-child{break-after:auto!important;page-break-after:auto!important;} }`
     printDocument.head.appendChild(servicePrintStyle);
     printDocument.body.classList.add("worshiphub-service-printing");
@@ -2815,11 +2815,14 @@ function updateCurrentServiceName(){
 
 }
 function compareServicesByDate(a, b) {
-    // Service Planner list: ascending by date (earliest first); undated services go last, then by name.
+    // Service Planner list: latest date first; undated services go last (newest created first), then by name.
     const ad = String(a?.date || ""), bd = String(b?.date || "");
     if (ad && !bd) return -1;
     if (!ad && bd) return 1;
-    return ad.localeCompare(bd) || String(a?.name || "").localeCompare(String(b?.name || ""), undefined, { sensitivity: "base", numeric: true });
+    const byDate = bd.localeCompare(ad);
+    if (byDate) return byDate;
+    const created = x => String(x?.createdAt || x?.id || "");
+    return created(b).localeCompare(created(a), undefined, { numeric: true }) || String(a?.name || "").localeCompare(String(b?.name || ""), undefined, { sensitivity: "base", numeric: true });
 }
 window.compareServicesByDate = compareServicesByDate;
 function sortSongs(list) {

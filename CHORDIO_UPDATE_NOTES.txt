@@ -71,3 +71,8 @@ CHORDIO fixes - 2026-12-15 (v3.11)
 2. Multi-Screen: the Screen Output Preview is larger (full window height, less padding around each screen).
 3. Multi-Screen: the "Preview" sample in Lyrics display now shows the lyrics currently selected.
 4. Transpose: chords written in brackets, e.g. (Gsus), (G/B), [Am], are now transposed too (Multi-Screen, output window, presentation, print, Tools drawer).
+
+CHORDIO fixes - 2026-12-15 (v3.12)
+
+1. Service Planner list and the Multi-Screen service picker: latest date first (undated services last).
+2. Service Planner Print: white page everywhere, no gray backdrop/shadow around the pages (print dialog preview and legacy print window).
