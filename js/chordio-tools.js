@@ -325,9 +325,10 @@
     var out = $('#cxtTransIn', drawer).value.split('\n').map(function (line) {
       return line.split(/(\s+)/).map(function (tok) {
         if (!tok || /^\s+$/.test(tok)) return tok;
-        var m = CHORD.exec(tok);
+        var pre = /^[(\[{]+/.exec(tok); pre = pre ? pre[0] : '';
+        var m = CHORD.exec(tok.slice(pre.length));
         if (!m) return tok;
-        return shift(m[1], flats) + (m[2] || '') + (m[3] ? '/' + shift(m[3], flats) : '');
+        return pre + shift(m[1], flats) + (m[2] || '') + (m[3] ? '/' + shift(m[3], flats) : '');
       }).join('');
     }).join('\n');
     $('#cxtTransOut', drawer).textContent = out.trim() ? out : '—';

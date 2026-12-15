@@ -44,3 +44,18 @@ html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-
 html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-part-preview-section{
   padding:7px 12px 8px 16px!important;
 }
+
+/* Bigger screen preview: use the full window height and trim the space around each preview */
+@media (min-width:1281px){
+  html body #multiScreenControl#multiScreenControl .multi-control-layout{
+    min-height:max(640px,calc(100vh - 200px))!important;
+  }
+  html body #multiScreenControl#multiScreenControl .multi-screen-previews{padding:6px!important}
+  html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout{gap:8px!important;--hd:58px;--gp:8px;--pad:4px}
+  html body #multiScreenControl#multiScreenControl .multi-screen-preview-card{padding:6px 8px 8px!important}
+  html body #multiScreenControl#multiScreenControl .multi-screen-preview-card-head{margin:0 0 4px!important;padding:0!important}
+  html body #multiScreenControl#multiScreenControl .multi-screen-preview-panel>.multi-section-head{padding-top:8px!important;padding-bottom:8px!important}
+}
+
+/* Lyrics-layout sample now shows the selected words: let it scroll if they are long */
+html body #multiScreenControl#multiScreenControl .ms-sample{max-height:320px;overflow:auto!important;justify-content:safe center}

@@ -64,3 +64,10 @@ CHORDIO fixes - 2026-12-09 (v3.10)
 - Bump VERSION in service-worker.js with every release.
 - Not used by the app and not stored offline: js/print-preview.js, js/song-edit.js, js/selah-importer.js,
   js/initial-songs.before-selah-100.js and the data/*Selah* files.
+
+CHORDIO fixes - 2026-12-15 (v3.11)
+
+1. Multi-Screen: the dividers between Song list, Lyrics and Screen preview can be dragged (css/chordio-ms-resize.css, js/chordio-ms-resize.js). Double-click a divider to reset. The lyrics preview text is smaller.
+2. Multi-Screen: the Screen Output Preview is larger (full window height, less padding around each screen).
+3. Multi-Screen: the "Preview" sample in Lyrics display now shows the lyrics currently selected.
+4. Transpose: chords written in brackets, e.g. (Gsus), (G/B), [Am], are now transposed too (Multi-Screen, output window, presentation, print, Tools drawer).

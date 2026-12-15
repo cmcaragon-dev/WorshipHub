@@ -83,6 +83,8 @@ function transposeChordText(value, semitones) {
     if (!text.trim() || !Number.isFinite(semitones) || semitones === 0) return text;
 
     const transposeToken = token => {
+        const wrap = token.match(/^([(\[{]+)(.+)$/);
+        if (wrap) return wrap[1] + (/^[A-G][#b♯♭]?(?:maj|min|m|M|dim|aug|sus|add|[0-9#b♯♭+°ø\-])*(?:\/[A-G][#b♯♭]?)?[)\]}]*[,.;:]*$/.test(wrap[2]) ? transposeToken(wrap[2]) : wrap[2]);
         const rootMatch = token.match(/^([A-Ga-g])([#b♯♭]?)/);
         if (!rootMatch) return token;
 

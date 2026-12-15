@@ -69,6 +69,9 @@ function transposeChord(chord, steps = transposeSteps) {
     // Transpose every chord token in a chord span, including sharp/flat
     // chords such as Bm, C#m and F#m, while preserving all whitespace.
     const transposeToken = token => {
+        // Chords written in brackets, e.g. "(Gsus)" or "(G/B)": keep the bracket, transpose the chord.
+        const wrap = token.match(/^([(\[{]+)(.+)$/);
+        if (wrap) return wrap[1] + (/^[A-G][#b♯♭]?(?:maj|min|m|M|dim|aug|sus|add|[0-9#b♯♭+°ø\-])*(?:\/[A-G][#b♯♭]?)?[)\]}]*[,.;:]*$/.test(wrap[2]) ? transposeToken(wrap[2]) : wrap[2]);
         const rootMatch = token.match(/^([A-Ga-g])([#b]?)/);
         if (!rootMatch) return token;
 

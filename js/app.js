@@ -2275,6 +2275,8 @@ async function printServiceSongs(serviceId) {
             return sharp[((idx + Number(steps)) % 12 + 12) % 12];
         };
         const transposeToken = token => {
+            const wrap = token.match(/^([(\[{]+)(.+)$/);
+            if (wrap) return wrap[1] + (/^[A-G][#b♯♭]?(?:maj|min|m|M|dim|aug|sus|add|[0-9#b♯♭+°ø\-])*(?:\/[A-G][#b♯♭]?)?[)\]}]*[,.;:]*$/.test(wrap[2]) ? transposeToken(wrap[2]) : wrap[2]);
             const root = token.match(/^([A-Ga-g])([#b]?)/);
             if (!root) return token;
             let result = transposeRoot(root[1].toUpperCase() + root[2]) + token.slice(root[0].length);

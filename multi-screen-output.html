@@ -141,13 +141,16 @@ function transposeChordText(text,steps){
     const i=sharp.indexOf(flats[r]||r);
     return i<0?n:sharp[((i+steps)%12+12)%12];
   };
-  return String(text||'').replace(/\S+/g,t=>{
+  const tok=t=>{
+    const w=t.match(/^([(\[{]+)(.+)$/);
+    if(w)return w[1]+(/^[A-G][#b♯♭]?(?:maj|min|m|M|dim|aug|sus|add|[0-9#b♯♭+°ø\-])*(?:\/[A-G][#b♯♭]?)?[)\]}]*[,.;:]*$/.test(w[2])?tok(w[2]):w[2]);
     const m=t.match(/^([A-Ga-g])([#b]?)/);
     if(!m)return t;
     const r=note(m[1].toUpperCase()+m[2]);
     let z=r+t.slice(m[0].length);
     return z.replace(/\/([A-Ga-g])([#b]?)(?=$|[^A-Za-z])/g,(_,a,b)=>'/'+note(a.toUpperCase()+b));
-  });
+  };
+  return String(text||'').replace(/\S+/g,tok);
 }
 function chordRow(line,steps){
   let text=typeof line?.chordText==='string'?line.chordText:'';

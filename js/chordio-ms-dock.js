@@ -5,8 +5,25 @@
   var $ = function (id) { return document.getElementById(id); };
   function fire(el) { ['input', 'change'].forEach(function (t) { el.dispatchEvent(new Event(t, { bubbles: true })); }); }
 
+  var DEFAULT_LINES = ['Great is Thy faithfulness', 'Morning by morning new mercies I see'];
+  // The words currently selected: what the first screen preview shows, else the highlighted part.
+  function currentLines() {
+    var q = function (sel) { return Array.prototype.map.call(document.querySelectorAll(sel), function (d) { return (d.textContent || '').trim(); }).filter(Boolean); };
+    var l = q('#multiScreenPreviews .preview-selected-lyrics:first-of-type > div');
+    if (!l.length) { var first = document.querySelector('#multiScreenPreviews .preview-selected-lyrics'); if (first) l = Array.prototype.map.call(first.children, function (d) { return (d.textContent || '').trim(); }).filter(Boolean); }
+    if (!l.length) l = q('#multiPartLyricsPreview .multi-part-preview-section.active .multi-part-preview-section-lines > div');
+    return l.length ? l.slice(0, 8) : DEFAULT_LINES;
+  }
+  function fillSample(s) {
+    var lines = currentLines(), key = lines.join('\n');
+    if (s.dataset.ms === key) return;
+    s.dataset.ms = key; s.textContent = '';
+    lines.forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; s.appendChild(sp); });
+  }
+
   function sample() {
     var s = $('msLyricsSample'); if (!s) return;
+    fillSample(s);
     var px = Math.max(10, Math.min(240, Number(($('multiLyricsFontPx') || {}).value) || 100));
     var on = function (id) { var b = $(id); return b && b.getAttribute('aria-pressed') === 'true'; };
     s.style.fontFamily = ($('multiLyricsFontFamily') || {}).value || 'Arial';
