@@ -59,3 +59,28 @@ html body #multiScreenControl#multiScreenControl #multiPartLyricsPreview .multi-
 
 /* Lyrics-layout sample now shows the selected words: let it scroll if they are long */
 html body #multiScreenControl#multiScreenControl .ms-sample{max-height:320px;overflow:auto!important;justify-content:safe center}
+
+/* Change Service Planner dialog (Multi-Screen) */
+.ms-svc-modal{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ms-svc-backdrop{position:absolute;inset:0;background:rgba(4,8,16,.72)}
+.ms-svc-dialog{position:relative;width:min(520px,94vw);max-height:84vh;display:flex;flex-direction:column;background:var(--cx-panel,#0f1626);color:var(--cx-text,#e8eefc);border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+.ms-svc-dialog header{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px 6px}
+.ms-svc-dialog header span{display:block;font-size:11px;letter-spacing:.12em;opacity:.65}
+.ms-svc-dialog header strong{font-size:18px}
+.ms-svc-x{background:transparent;border:0;color:inherit;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.ms-svc-x:hover{background:rgba(255,255,255,.1)}
+.ms-svc-note{margin:0;padding:0 18px 10px;font-size:12.5px;opacity:.7}
+.ms-svc-list{overflow:auto;padding:4px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.ms-svc-item{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font:inherit}
+.ms-svc-item:hover:not(:disabled){background:rgba(199,157,0,.16);border-color:#c79d00}
+.ms-svc-item:disabled{opacity:.5;cursor:not-allowed}
+.ms-svc-item strong{display:block;font-size:15px}
+.ms-svc-item small{opacity:.7}
+.ms-svc-item em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;color:#c79d00}
+.ms-svc-item.current{border-color:#c79d00;background:rgba(199,157,0,.12)}
+.ms-svc-empty{padding:24px;text-align:center;opacity:.7}
+
+/* Service panel header: title on its own row, CHANGE / EDIT buttons below it so nothing is clipped */
+html body #multiScreenControl#multiScreenControl .multi-service-song-panel-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song-panel-head strong#multiServiceSongTitle{flex:1 1 100%!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song-panel-head .multi-edit-service-open{flex:1 1 auto!important;white-space:nowrap!important;margin:0!important;min-width:0}

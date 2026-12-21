@@ -526,7 +526,8 @@ function ensureServiceSongInstanceIds(){
     if(!changed)return false;
     service={...service,songs};
     try{localStorage.setItem("currentServiceSnapshot",JSON.stringify(service));}catch(_){}
-    const serviceId=localStorage.getItem("currentServiceId");
+    // Always write to the planner these songs belong to (never to whichever id happens to be in localStorage).
+    const serviceId=service?.id||localStorage.getItem("currentServiceId");
     if(serviceId&&auth.currentUser){
         void setDoc(doc(db,"users",auth.currentUser.uid,"services",String(serviceId)),{songs,updatedAt:serverTimestamp()},{merge:true})
             .catch(error=>console.warn("Unable to persist Service Planner song instance ids:",error));
@@ -620,6 +621,7 @@ async function loadFromService(){
                 transposeSteps=Number(song.transpose||0);
                 render();
                 if(document.getElementById("customPresentationScreen")?.classList.contains("show")) renderCustomPresentation();
+                multiScreenResync();
             }).catch(()=>{});
         }
         localStorage.setItem("currentSongIndex",String(index));
@@ -743,6 +745,7 @@ async function load(){
                         transposeSteps=Number(song.transpose||0);
                         render();
                         if(multiScreenIsOutput){multiScreenLastOutputState=multiScreenMessage();renderMultiScreenOutput(multiScreenLastOutputState);}
+                        multiScreenResync();
                     }).catch(()=>{});
                 }
             }else{
@@ -1229,6 +1232,7 @@ async function loadServiceIndex(targetIndex){
             transposeSteps=Number(song.transpose||0);
             render();
             if(document.getElementById("customPresentationScreen")?.classList.contains("show")) renderCustomPresentation();
+            multiScreenResync();
         });
     }
     return true;
@@ -1952,6 +1956,7 @@ async function refreshActiveServiceOccurrenceFromMaster(updatedSong){
         render();
         if(document.getElementById("customPresentationScreen")?.classList.contains("show")) renderCustomPresentation();
         if(multiScreenIsOutput){multiScreenLastOutputState=multiScreenMessage();renderMultiScreenOutput(multiScreenLastOutputState);}
+        multiScreenResync();
     }
     return true;
 }
@@ -2608,6 +2613,7 @@ function renderMultiScreenPreviews(){
     // Settings dialogs are portaled to <body> so they can never be clipped by the preview grid/card.
     document.querySelectorAll(".multi-preview-card-settings[data-portal='1']").forEach(el=>el.remove());
     box.innerHTML="";
+    multiScreenClampSection();
     const visible=multiScreenVisibleSections(),selected=visible[multiScreenCurrentSection]?.section,settings=getMultiLyricsSettings();
     // The preview represents only the outputs currently marked USE.
     // 1 used screen = 1 preview, 2 used screens = 2 previews, etc.
@@ -3110,8 +3116,180 @@ function loadOutputSongFallback(id){
     return false;
 }
 
+/* ===== Multi-Screen: keep the previews alive and let the user change Service Planner ===== */
+function multiScreenIsOpen(){return !multiScreenIsOutput&&!!document.getElementById("multiScreenControl")?.classList.contains("show");}
+function multiScreenClampSection(){
+    try{
+        const n=multiScreenVisibleSections().length;
+        if(n&&(!Number.isInteger(multiScreenCurrentSection)||multiScreenCurrentSection<0||multiScreenCurrentSection>=n))multiScreenCurrentSection=Math.max(0,Math.min(Number(multiScreenCurrentSection)||0,n-1));
+    }catch(_){}
+}
+// Re-draw the whole Multi-Screen control and tell every output window. Coalesced, safe to call often.
+let multiScreenResyncTimer=null;
+function multiScreenResync(){
+    if(multiScreenIsOutput)return;
+    clearTimeout(multiScreenResyncTimer);
+    multiScreenResyncTimer=setTimeout(()=>{
+        if(!multiScreenIsOpen())return;
+        try{multiScreenClampSection();renderMultiScreenControl();multiScreenBroadcast({resync:true,sectionIndex:multiScreenCurrentSection});}
+        catch(error){console.warn("Multi-Screen resync failed:",error);}
+    },40);
+}
+function multiScreenPreviewsHealthy(){
+    if(!song)return true;
+    let hasParts=false;try{hasParts=multiScreenVisibleSections().length>0;}catch(_){}
+    if(!hasParts)return true;
+    const cards=document.querySelectorAll("#multiScreenPreviews .multi-screen-preview-card");
+    const enabled=[1,2,3,4].filter(n=>multiScreenEnabled[n]!==false).length;
+    if(enabled&&cards.length!==enabled)return false;
+    return ![...document.querySelectorAll("#multiScreenPreviews .multi-screen-preview-stage")].some(st=>/No song selected/i.test(st.textContent||""));
+}
+// When the browser tab/page comes back (or the planner was edited elsewhere), the page can be showing an old
+// copy of the planner. Re-read it from Firestore and keep the same song/part selected when possible.
+let multiScreenReloading=false,multiScreenLastReload=0;
+async function multiScreenReloadServiceFromCloud(force){
+    if(multiScreenIsOutput||!service?.id||!auth.currentUser||multiScreenReloading)return false;
+    if(!force&&Date.now()-multiScreenLastReload<2500)return false;
+    multiScreenReloading=true;multiScreenLastReload=Date.now();
+    const old=service,sid=String(service.id);
+    try{
+        const snap=await getDoc(doc(db,"users",auth.currentUser.uid,"services",sid));
+        if(!snap.exists()||String(service?.id||"")!==sid)return false;
+        service={id:snap.id,...snap.data()};ensureServiceSongInstanceIds();
+        const fresh=service;service=old;
+        const sig=x=>JSON.stringify([x?.name,x?.date,x?.songs,x?.multiScreenQueue,x?.multiScreenPresentations]);
+        if(sig(fresh)===sig(old))return false;
+        const prevInstance=old.songs?.[index]?._chordioInstanceId,prevId=String(song?.id||""),prevSection=multiScreenCurrentSection;
+        service=fresh;
+        try{localStorage.setItem("currentServiceSnapshot",JSON.stringify(service));localStorage.setItem("currentServiceName",String(service.name||"Service Planner"));}catch(_){}
+        loadServiceScopedMultiBackground();
+        let next=prevInstance?service.songs.findIndex(x=>x?._chordioInstanceId===prevInstance):-1;
+        if(next<0)next=service.songs.findIndex(x=>String(x?.id||"")===prevId);
+        if(next<0)next=Math.max(0,Math.min(index,service.songs.length-1));
+        if(service.songs.length){await loadServiceIndex(next);multiScreenCurrentSection=prevSection;}
+        else{song=null;index=0;}
+        multiScreenQueueIndex=Math.max(0,Math.min(multiScreenQueueIndexForSong(song?.id,index),Math.max(0,multiScreenQueue().length-1)));
+        multiScreenClampSection();
+        multiScreenResync();
+        return true;
+    }catch(error){console.warn("Unable to refresh the Service Planner:",error);service=old;return false;}
+    finally{multiScreenReloading=false;}
+}
+// Closing Multi-Screen removes the saved planner session; if this page is shown again (back/forward cache,
+// another tab) put it back so reload, previews and the output screens keep working.
+function multiScreenRestoreSessionKeys(){
+    if(multiScreenIsOutput||!service?.id||!multiScreenIsOpen())return;
+    const set=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+    let cur="";try{cur=String(localStorage.getItem("currentServiceId")||"");}catch(_){}
+    if(cur!==String(service.id)){
+        set("currentServiceId",String(service.id));set("currentServiceName",String(service.name||"Service Planner"));
+        set("currentServiceSnapshot",JSON.stringify(service));set("currentSongIndex",String(index));
+        set("resumePresentation","true");set("presentationMode","service");
+    }
+    set("chordioMultiScreenControlOpen","true");
+}
+function initMultiScreenResilience(){
+    if(window.__chordioMsResilience||multiScreenIsOutput)return;
+    window.__chordioMsResilience=true;
+    const wake=async(force)=>{
+        if(document.visibilityState==="hidden"||!multiScreenIsOpen())return;
+        multiScreenRestoreSessionKeys();
+        const changed=await multiScreenReloadServiceFromCloud(force);
+        if(!changed){if(!multiScreenPreviewsHealthy())multiScreenResync();else multiScreenBroadcast({resync:true,sectionIndex:multiScreenCurrentSection});}
+    };
+    window.addEventListener("pageshow",e=>{void wake(!!e.persisted);if(e.persisted)multiScreenResync();});
+    document.addEventListener("visibilitychange",()=>{void wake(false);});
+    window.addEventListener("focus",()=>{void wake(false);});
+    window.addEventListener("online",()=>{void wake(true);});
+    let storageTimer=null;
+    window.addEventListener("storage",e=>{
+        if(!["currentServiceSnapshot","worshipHubServiceKeyUpdate","worshipHubServiceNoteUpdate"].includes(e.key))return;
+        clearTimeout(storageTimer);storageTimer=setTimeout(()=>{if(multiScreenIsOpen())void multiScreenReloadServiceFromCloud(true);},400);
+    });
+    // Watchdog: if a preview card is missing or stuck on "No song selected" while a song is loaded, repair it.
+    setInterval(()=>{
+        if(!multiScreenIsOpen()||document.visibilityState==="hidden")return;
+        if(multiScreenPreviewsHealthy())return;
+        try{multiScreenClampSection();renderMultiScreenPreviews();multiScreenBroadcast({resync:true,sectionIndex:multiScreenCurrentSection});}catch(error){console.warn("Preview repair failed:",error);}
+    },2500);
+}
+
+// ---- Change the selected Service Planner without leaving Multi-Screen ----
+async function multiScreenFetchServices(){
+    if(!auth.currentUser)return [];
+    const snap=await getDocs(collection(db,"users",auth.currentUser.uid,"services"));
+    const list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
+    // latest date first, undated last
+    return list.sort((a,b)=>{const ad=String(a?.date||""),bd=String(b?.date||"");if(ad&&!bd)return -1;if(!ad&&bd)return 1;return bd.localeCompare(ad)||String(a?.name||"").localeCompare(String(b?.name||""),undefined,{sensitivity:"base",numeric:true});});
+}
+function multiCloseServiceSwitcher(){document.getElementById("multiServiceSwitcher")?.remove();}
+async function openMultiServiceSwitcher(){
+    multiCloseServiceSwitcher();
+    const modal=document.createElement("div");modal.id="multiServiceSwitcher";modal.className="ms-svc-modal";
+    modal.innerHTML=`<div class="ms-svc-backdrop" data-close="1"></div><section class="ms-svc-dialog" role="dialog" aria-modal="true" aria-label="Change Service Planner"><header><div><span>MULTI-SCREEN</span><strong>Change Service Planner</strong></div><button type="button" class="ms-svc-x" data-close="1" aria-label="Close">✕</button></header><p class="ms-svc-note">Your screens stay connected and switch to the planner you pick.</p><div class="ms-svc-list" id="multiServiceSwitcherList"><div class="ms-svc-empty">Loading…</div></div></section>`;
+    modal.addEventListener("click",e=>{if(e.target.closest("[data-close]"))multiCloseServiceSwitcher();});
+    document.body.appendChild(modal);
+    const box=modal.querySelector("#multiServiceSwitcherList");
+    try{
+        const list=await multiScreenFetchServices();
+        if(!list.length){box.innerHTML='<div class="ms-svc-empty">No Service Planners found.</div>';return;}
+        box.innerHTML="";
+        list.forEach(item=>{
+            const count=Array.isArray(item.songs)?item.songs.length:0;
+            const b=document.createElement("button");b.type="button";b.className="ms-svc-item"+(String(item.id)===String(service?.id)?" current":"");
+            b.innerHTML=`<span><strong>${esc(item.name||"Unnamed Service")}</strong><small>${esc(item.date||"Date not set")} · ${count} ${count===1?"song":"songs"}</small></span><em>${String(item.id)===String(service?.id)?"CURRENT":"OPEN"}</em>`;
+            b.disabled=count===0&&String(item.id)!==String(service?.id);
+            if(b.disabled)b.title="This Service Planner has no songs yet.";
+            b.onclick=async()=>{b.disabled=true;const ok=await multiScreenSwitchService(item.id);if(ok)multiCloseServiceSwitcher();else b.disabled=false;};
+            box.appendChild(b);
+        });
+    }catch(error){console.warn("Unable to list Service Planners:",error);box.innerHTML='<div class="ms-svc-empty">Unable to load Service Planners. Check your connection.</div>';}
+}
+async function multiScreenSwitchService(serviceId){
+    const id=String(serviceId||"");
+    if(!id||!auth.currentUser)return false;
+    if(String(service?.id||"")===id)return true;
+    let next=null;
+    try{
+        const snap=await getDoc(doc(db,"users",auth.currentUser.uid,"services",id));
+        if(!snap.exists()){alert("Service Planner not found.");return false;}
+        next={id:snap.id,...snap.data()};
+    }catch(error){console.warn("Unable to load Service Planner:",error);alert("Unable to load that Service Planner. Please try again.");return false;}
+    if(!Array.isArray(next.songs)||!next.songs.length){alert("This Service Planner has no songs yet.");return false;}
+    const previous={service,song,index,transposeSteps,q:multiScreenQueueIndex,sec:multiScreenCurrentSection,slide:multiActivePageSlide};
+    try{
+        const set=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+        set("currentServiceId",id);
+        service=next;ensureServiceSongInstanceIds();
+        const first=service.songs[0]||{};set("currentServiceName",String(service.name||"Service Planner"));
+        set("currentServiceSnapshot",JSON.stringify(service));set("currentSongIndex","0");
+        set("resumePresentation","true");set("presentationMode","service");set("chordioMultiScreenControlOpen","true");
+        // The URL is the authoritative planner context on reload, so keep it in step.
+        try{const u=new URL(location.href);u.searchParams.set("serviceId",id);u.searchParams.set("id",String(first.id||""));u.searchParams.set("multiScreenStart","1");history.replaceState(history.state,"",u.href);}catch(_){}
+        loadServiceScopedMultiBackground();
+        multiActivePageSlide=null;multiSelectedPageSlideIndex=-1;multiScreenQueueIndex=0;multiScreenCurrentSection=0;customPresentationSectionIndex=0;index=0;
+        const ok=await selectMultiScreenQueueEntry(0);
+        if(!ok)throw new Error("The first song of the planner could not be selected.");
+        multiScreenCurrentSection=0;multiScreenClampSection();
+        multiScreenResync();
+        // Re-send to every open output window a few times so none misses the switch.
+        [250,800,1800].forEach(ms=>setTimeout(()=>{if(String(service?.id||"")===id)multiScreenBroadcast({resync:true,sectionIndex:multiScreenCurrentSection});},ms));
+        setMultiSlideStatus(`Switched to "${service.name||"Service Planner"}"`);
+        return true;
+    }catch(error){
+        console.warn("Unable to switch Service Planner:",error);
+        service=previous.service;song=previous.song;index=previous.index;transposeSteps=previous.transposeSteps;multiScreenQueueIndex=previous.q;multiScreenCurrentSection=previous.sec;multiActivePageSlide=previous.slide;
+        try{localStorage.setItem("currentServiceId",String(service?.id||""));localStorage.setItem("currentServiceSnapshot",JSON.stringify(service));}catch(_){}
+        try{const u=new URL(location.href);u.searchParams.set("serviceId",String(service?.id||""));history.replaceState(history.state,"",u.href);}catch(_){}
+        multiScreenResync();alert("Unable to switch Service Planner. The previous one is still selected.");
+        return false;
+    }
+}
+window.openMultiServiceSwitcher=openMultiServiceSwitcher;
+
 function initMultiScreen(){
     initSongSyncChannel();
+    initMultiScreenResilience();
     initOnlineBibleControls();
     const params=new URLSearchParams(location.search);multiScreenIsOutput=params.get("multiScreen")==="1";multiScreenDisplayId=params.get("display")||"";
     try{multiScreenChannel=new BroadcastChannel("chordio-multiscreen");}catch(_){multiScreenChannel=null;}
@@ -3127,6 +3305,7 @@ function initMultiScreen(){
                 try{ window.close(); }catch(_){}
                 return;
             }
+            if(state?.resync)outputHandshakeComplete=true;
             const normalized=multiScreenEnsureOutputContent(state);
             if(!normalized?.song)return;
             const incomingId=String(normalized?.song?.id||"");
@@ -3158,6 +3337,7 @@ function initMultiScreen(){
         document.getElementById("multiScreenControl")?.addEventListener("click",e=>{if(e.target.id==="multiScreenControl")multiScreenCloseControl();});
         document.getElementById("multiScreenClose")?.addEventListener("click",multiScreenCloseControl);
         document.getElementById("multiEditServiceButton")?.addEventListener("click",()=>openMultiServicePlannerEditor());
+        document.getElementById("multiChangeServiceButton")?.addEventListener("click",()=>void openMultiServiceSwitcher());
         document.getElementById("multiAddSongClose")?.addEventListener("click",closeMultiAddSong);
         document.getElementById("multiAddSongCancel")?.addEventListener("click",closeMultiAddSong);
         document.getElementById("multiAddSongSearch")?.addEventListener("input",renderMultiAddSongList);

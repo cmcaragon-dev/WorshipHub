@@ -76,3 +76,9 @@ CHORDIO fixes - 2026-12-15 (v3.12)
 
 1. Service Planner list and the Multi-Screen service picker: latest date first (undated services last).
 2. Service Planner Print: white page everywhere, no gray backdrop/shadow around the pages (print dialog preview and legacy print window).
+
+CHORDIO fixes - 2026-12-21 (v3.13)
+
+1. Multi-Screen previews no longer go stale: after a song is edited (song-updated / master refresh), after the page is shown again (back/forward, tab switch, window focus), or after the Service Planner was changed elsewhere, the control re-reads the planner, re-draws the previews and re-sends the state to every open output screen. A small watchdog repairs a preview stuck on "No song selected".
+2. Multi-Screen: new "CHANGE" button (Service panel) to switch to another Service Planner (latest date first) without leaving Multi-Screen. Open output screens keep working and follow the new planner.
+3. Safety: saving song instance ids now always targets the planner the songs belong to (service.id), never whichever planner id was last in browser storage.
