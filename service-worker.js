@@ -7,7 +7,7 @@
  *  - Bump VERSION on every release. The old caches are deleted and the open pages are told to reload.
  *  - Installing never fails because one file is missing; each file is stored on its own.
  */
-const VERSION = 'v20';
+const VERSION = 'v19';
 const CACHE = 'chordio-shell-' + VERSION;
 const RUNTIME = 'chordio-runtime-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -28,7 +28,6 @@ const SHELL = [
   "./css/chordio-ms-dock-v3.css",
   "./css/chordio-ms-popup-v3.css",
   "./css/chordio-ms-resize.css",
-  "./css/chordio-ms-pro.css",
   "./css/chordio-multiscreen-control-v2.css",
   "./css/chordio-multiscreen-v2.css",
   "./css/chordio-pages-v2.css",
@@ -44,7 +43,6 @@ const SHELL = [
   "./js/auth.js",
   "./js/chordio-ms-dock.js",
   "./js/chordio-ms-resize.js",
-  "./js/chordio-ms-pro.js",
   "./js/chordio-ms-extras.js",
   "./js/chordio-print.js",
   "./js/chordio-save-status.js",

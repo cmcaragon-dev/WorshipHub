@@ -2,7 +2,7 @@
 @media (min-width:1281px){
   html body #multiScreenControl#multiScreenControl .multi-control-layout.ms-resizable{
     grid-template-columns:
-      minmax(270px,var(--ms-f1,.7fr)) 12px
+      minmax(200px,var(--ms-f1,.7fr)) 12px
       minmax(240px,var(--ms-f2,1.1fr)) 12px
       minmax(280px,var(--ms-f3,1.4fr))!important;
     gap:0!important;
@@ -12,7 +12,7 @@
   html body #multiScreenControl#multiScreenControl:has(.preview-count-3) .multi-control-layout.ms-resizable,
   html body #multiScreenControl#multiScreenControl:has(.preview-count-4) .multi-control-layout.ms-resizable{
     grid-template-columns:
-      minmax(270px,var(--ms-f1,.7fr)) 12px
+      minmax(200px,var(--ms-f1,.7fr)) 12px
       minmax(240px,var(--ms-f2,1.1fr)) 12px
       minmax(280px,var(--ms-f3,1.4fr))!important;
   }
