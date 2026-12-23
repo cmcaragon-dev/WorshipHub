@@ -82,3 +82,14 @@ CHORDIO fixes - 2026-12-21 (v3.13)
 1. Multi-Screen previews no longer go stale: after a song is edited (song-updated / master refresh), after the page is shown again (back/forward, tab switch, window focus), or after the Service Planner was changed elsewhere, the control re-reads the planner, re-draws the previews and re-sends the state to every open output screen. A small watchdog repairs a preview stuck on "No song selected".
 2. Multi-Screen: new "CHANGE" button (Service panel) to switch to another Service Planner (latest date first) without leaving Multi-Screen. Open output screens keep working and follow the new planner.
 3. Safety: saving song instance ids now always targets the planner the songs belong to (service.id), never whichever planner id was last in browser storage.
+
+CHORDIO v3.14 - Multi-Screen redesign pass (2026-12-23)
+
+New navigation bar under the command bar (css/chordio-ms-pro.css, js/chordio-ms-pro.js):
+ - Previous / Next buttons that continue into the next song after the last part (a new song starts on its first part).
+ - Colour-coded progress segments, "Part 2 of 5", "Song 1 of 3" and a NEXT UP card.
+ - Layout presets: Balanced / Preview+ / Lyrics+ and Focus (screen preview only). Dragging the dividers still works and is remembered.
+ - Keyboard: ->/Space/PageDown next part, <-/PageUp previous part, N/P next/previous song, 1-9 jump to song, F focus view, ? shortcut list (B, L, R unchanged).
+   While Multi-Screen is open these replace the older v63 shortcuts for ?, L, arrows and Space (no more double steps).
+ - Visual polish: focus rings, thin scrollbars, bigger touch targets, smoother hover, reduced-motion support.
+Song list minimum width raised to 270px so titles stay readable.

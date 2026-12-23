@@ -1,0 +1,97 @@
+/* Multi-Screen "Pro" layer (uses the CHORDIO theme tokens, so light/dark/minimal themes all work) */
+
+/* ---------- Navigation bar ---------- */
+html body #multiScreenControl#multiScreenControl .ms-navbar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 2px;padding:10px 14px;
+  border-radius:var(--ms-radius,16px);background:var(--ms-panel,var(--cx-surface));border:1px solid var(--cx-line);box-shadow:var(--cx-shadow-sm);
+  -webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);
+}
+.ms-nav-cluster{display:flex;align-items:center;gap:12px;flex:1 1 440px;min-width:0}
+.ms-nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:118px;height:48px;padding:0 18px;border-radius:12px;
+  border:1px solid var(--cx-line-strong);background:var(--cx-surface-2,var(--cx-hover));color:var(--cx-ink);font:700 14px var(--cx-font);cursor:pointer;
+  transition:transform .12s,background .15s,border-color .15s,box-shadow .15s,filter .15s}
+.ms-nav-btn i{font-style:normal;font-size:12px;opacity:.85}
+.ms-nav-btn:hover:not(:disabled){border-color:var(--cx-ring,#2DD4BF);background:var(--cx-hover)}
+.ms-nav-btn:active:not(:disabled){transform:translateY(1px)}
+.ms-nav-btn.primary{min-width:150px;color:var(--cx-on-accent,#04201c);background:var(--cx-accent-grad,#2DD4BF);border-color:transparent;box-shadow:var(--cx-glow,none)}
+.ms-nav-btn.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--cx-accent-grad,#2DD4BF)}
+.ms-nav-btn:disabled{opacity:.4;cursor:not-allowed}
+.ms-nav-pos{flex:1 1 auto;min-width:150px;display:flex;flex-direction:column;gap:3px}
+.ms-nav-pos b{font:700 14px var(--cx-font);color:var(--cx-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-nav-pos small{font:600 11.5px var(--cx-font);color:var(--cx-muted);letter-spacing:.02em}
+.ms-progress{display:flex;gap:4px;height:6px;margin-bottom:2px}
+.ms-progress i{flex:1 1 0;min-width:6px;max-width:60px;border-radius:99px;background:var(--cx-line-strong);opacity:.55;transition:background .2s,opacity .2s,transform .2s}
+.ms-progress i.done{opacity:.9;background:var(--cx-muted)}
+.ms-progress i.on{opacity:1;transform:scaleY(1.5);background:var(--ms-part-other,#94A3B8)}
+.ms-progress i[data-k=verse].on{background:var(--ms-part-verse)}.ms-progress i[data-k=chorus].on{background:var(--ms-part-chorus)}
+.ms-progress i[data-k=pre].on{background:var(--ms-part-pre)}.ms-progress i[data-k=bridge].on{background:var(--ms-part-bridge)}
+.ms-progress i[data-k=outro].on{background:var(--ms-part-outro)}.ms-progress i[data-k=intro].on{background:var(--ms-part-intro)}
+
+/* Next up */
+.ms-nextup{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:280px;padding:7px 14px;border-radius:12px;cursor:pointer;text-align:left;
+  background:var(--cx-hover);border:1px dashed var(--cx-line-strong);color:var(--cx-ink);font-family:var(--cx-font);transition:border-color .15s,background .15s}
+.ms-nextup:hover{border-color:var(--cx-ring,#2DD4BF);border-style:solid}
+.ms-nextup small{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cx-muted)}
+.ms-nextup strong{font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Layout presets */
+.ms-view{display:flex;align-items:center;gap:8px;margin-left:auto}
+.ms-view-label{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--cx-muted)}
+.ms-seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--cx-hover);box-shadow:inset 0 0 0 1px var(--cx-line)}
+.ms-seg button{height:34px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--cx-ink-2,var(--cx-ink));font:600 12.5px var(--cx-font);cursor:pointer;transition:background .15s,color .15s}
+.ms-seg button:hover{background:var(--cx-surface-2,var(--cx-hover))}
+.ms-seg button.on{background:var(--cx-teal-soft,rgba(45,212,191,.16));color:var(--cx-teal-deep,var(--cx-ink));box-shadow:inset 0 0 0 1px var(--cx-ring,#2DD4BF);font-weight:800}
+.ms-help-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--cx-line-strong);background:transparent;color:var(--cx-muted);font:800 14px var(--cx-font);cursor:pointer}
+.ms-help-btn:hover{color:var(--cx-ink);border-color:var(--cx-ring,#2DD4BF)}
+
+/* ---------- Live (preview only) mode ---------- */
+@media (min-width:1281px){
+  html body #multiScreenControl#multiScreenControl.ms-live .multi-control-layout.ms-resizable{grid-template-columns:minmax(0,1fr)!important}
+  html body #multiScreenControl#multiScreenControl.ms-live .multi-control-layout > .multi-service-column,
+  html body #multiScreenControl#multiScreenControl.ms-live .multi-control-layout > .multi-main-panel,
+  html body #multiScreenControl#multiScreenControl.ms-live .multi-control-layout > .ms-splitter{display:none!important}
+}
+
+/* ---------- Toast ---------- */
+#msToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:2147483647;padding:10px 18px;border-radius:999px;pointer-events:none;
+  background:rgba(12,16,24,.92);color:#fff;font:700 13px var(--cx-font,system-ui);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transition:opacity .18s,transform .18s}
+#msToast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Shortcuts sheet ---------- */
+.ms-help{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:var(--cx-font,system-ui)}
+.ms-help-back{position:absolute;inset:0;background:rgba(4,8,16,.7)}
+.ms-help section{position:relative;width:min(560px,94vw);max-height:86vh;overflow:auto;padding:6px 20px 16px;border-radius:16px;background:var(--cx-surface-solid,#fff);color:var(--cx-ink,#0f1b2d);border:1px solid var(--cx-line);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.ms-help header{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 0 8px}
+.ms-help header span{display:block;font-size:11px;letter-spacing:.12em;color:var(--cx-muted)}
+.ms-help header strong{font-size:19px}
+.ms-help header button{background:transparent;border:0;color:inherit;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.ms-help dl{margin:0;display:grid;gap:2px}
+.ms-help dl>div{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--cx-line-soft,var(--cx-line))}
+.ms-help dt{display:flex;gap:6px;flex-wrap:wrap}
+.ms-help dd{margin:0;font-size:13.5px;color:var(--cx-ink-2,var(--cx-ink))}
+.ms-help kbd{min-width:28px;text-align:center;padding:3px 8px;border-radius:7px;border:1px solid var(--cx-line-strong);border-bottom-width:2px;background:var(--cx-surface-2,var(--cx-hover));font:700 12px var(--cx-mono,monospace)}
+.ms-help p{margin:12px 0 0;font-size:12px;color:var(--cx-muted)}
+
+/* ---------- Polish ---------- */
+html body #multiScreenControl#multiScreenControl button:focus-visible,
+html body #multiScreenControl#multiScreenControl [tabindex]:focus-visible{outline:2px solid var(--cx-ring,#2DD4BF);outline-offset:2px}
+html body #multiScreenControl#multiScreenControl *{scrollbar-width:thin;scrollbar-color:var(--cx-line-strong) transparent}
+html body #multiScreenControl#multiScreenControl *::-webkit-scrollbar{width:8px;height:8px}
+html body #multiScreenControl#multiScreenControl *::-webkit-scrollbar-thumb{background:var(--cx-line-strong);border-radius:99px}
+html body #multiScreenControl#multiScreenControl .multi-service-song{transition:transform .15s,border-color .15s,background .15s,box-shadow .15s}
+html body #multiScreenControl#multiScreenControl .multi-service-song:hover{transform:translateX(2px)}
+html body #multiScreenControl#multiScreenControl #multiSectionButtons button{min-height:40px;font-weight:700;transition:transform .12s,background .15s,box-shadow .15s}
+html body #multiScreenControl#multiScreenControl #multiSectionButtons button:active{transform:scale(.97)}
+html body #multiScreenControl#multiScreenControl .ms-clock{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){
+  .ms-nav-btn,.ms-progress i,.ms-seg button,#msToast,html body #multiScreenControl#multiScreenControl .multi-service-song{transition:none!important}
+}
+@media (max-width:1280px){
+  .ms-view-label,.ms-seg{display:none}.ms-view{margin-left:auto}
+  .ms-nav-cluster{flex-basis:100%}
+}
+
+/* keep Previous | position | Next together; previews start at the top of their panel */
+.ms-nav-cluster{flex:0 1 auto}
+.ms-nav-pos{flex:0 1 300px;min-width:190px}
+html body #multiScreenControl#multiScreenControl .multi-screen-preview-layout{align-content:start!important;align-items:start!important}

@@ -2,7 +2,7 @@
    Sizes are remembered in this browser. Double-click a divider (or press Home) to reset. */
 (function () {
   'use strict';
-  var KEY = 'chordio-ms-pane-sizes', MIN = [200, 240, 280];
+  var KEY = 'chordio-ms-pane-sizes', MIN = [270, 240, 280];
   var layout, cols, handles = [];
 
   function load() { try { var v = JSON.parse(localStorage.getItem(KEY)); if (v && v.length === 3) return v; } catch (_) {} return null; }
@@ -12,6 +12,8 @@
       if (v) layout.style.setProperty('--ms-f' + n, v[i] + 'fr'); else layout.style.removeProperty('--ms-f' + n);
     });
   }
+  function changed(custom) { window.dispatchEvent(new Event('resize')); window.dispatchEvent(new CustomEvent('chordio-ms-layout', { detail: { custom: !!custom } })); }
+  window.chordioMsLayout = { set: function (v) { if (!layout) return; apply(v); save(v); window.dispatchEvent(new Event('resize')); } };
   function widths() { return cols.map(function (c) { return c.getBoundingClientRect().width; }); }
 
   // move divider i (0 or 1) by dx pixels, only between its two neighbours
@@ -36,16 +38,16 @@
       function up() {
         h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
         h.classList.remove('dragging'); document.body.classList.remove('ms-resizing');
-        if (last) { save(last); window.dispatchEvent(new Event('resize')); }
+        if (last) { save(last); changed(true); }
       }
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });
-    h.addEventListener('dblclick', function () { apply(null); save(null); window.dispatchEvent(new Event('resize')); });
+    h.addEventListener('dblclick', function () { apply(null); save(null); changed(false); });
     h.addEventListener('keydown', function (e) {
       var d = e.key === 'ArrowLeft' ? -24 : e.key === 'ArrowRight' ? 24 : 0;
-      if (e.key === 'Home') { apply(null); save(null); e.preventDefault(); return; }
+      if (e.key === 'Home') { apply(null); save(null); changed(false); e.preventDefault(); return; }
       if (!d) return; e.preventDefault();
-      var w = resize(i, widths(), d); save(w);
+      var w = resize(i, widths(), d); save(w); changed(true);
     });
     return h;
   }
