@@ -1,0 +1,167 @@
+/* CHORDIO Multi-Screen — EasyWorship-style layout (toolbar / Schedule · Preview · Live / bottom library).
+   Everything is scoped to #multiScreenControl.ew. Remove the two ew files from custom-song.html to go back. */
+html body #multiScreenControl#multiScreenControl.ew {
+  --cx-paper:#262626;--cx-surface:#2e2e2e;--cx-surface-solid:#2e2e2e;--cx-surface-2:#383838;
+  --cx-line:#4a4a4a;--cx-line-strong:#5d5d5d;--cx-line-soft:#3d3d3d;--cx-hover:#3c3c3c;
+  --cx-ink:#e6e6e6;--cx-ink-2:#cfcfcf;--cx-muted:#a0a0a0;--cx-blur:none;--cx-shadow:none;--cx-shadow-sm:none;--cx-glow:none;
+  --ew-bar:linear-gradient(#4b4b4b,#3a3a3a);--ew-sel:#8c1f26;--ew-accent:#2f8ae0;--ew-panel:#1f1f1f;--ew-lib-h:310px;
+  --ms-radius:3px;
+  background:#262626!important;background-image:none!important;color:#e6e6e6!important;
+}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-shell{height:100vh!important;max-height:100vh!important;padding:0!important;gap:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+/* slim title strip (like the EasyWorship window title) */
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-head{padding:3px 10px!important;border-radius:0!important;border:0!important;border-bottom:1px solid #111!important;background:#1b1b1b!important;flex:0 0 auto}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-head-logo{height:22px!important;padding:2px 5px!important;border-radius:4px!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-head h2{font-size:13px!important;font-weight:600!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-head p,html body #multiScreenControl#multiScreenControl.ew .multi-screen-head .chordio-autosave{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew #multiScreenClose{width:30px!important;height:24px!important;min-height:0!important;border-radius:3px!important;padding:0!important}
+html body #multiScreenControl#multiScreenControl.ew #msTransport,html body #multiScreenControl#multiScreenControl.ew #msNavbar{display:none!important}
+
+/* ---------- toolbar ---------- */
+#ewToolbar{display:flex;align-items:stretch;gap:2px;padding:5px 8px;background:linear-gradient(#444,#333);border-bottom:1px solid #151515;flex:0 0 auto;min-height:62px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+#ewToolbar .ew-grp{display:flex;align-items:stretch;gap:2px}
+#ewToolbar .ew-sep{width:1px;background:#202020;box-shadow:1px 0 0 #505050;margin:2px 6px}
+#ewToolbar .ew-spacer{flex:1 1 auto;min-width:8px}
+#ewToolbar button,#ewToolbar .ms-group button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-width:54px!important;height:auto!important;padding:4px 8px!important;background:transparent!important;border:1px solid transparent!important;border-radius:3px!important;color:#e8e8e8!important;font:600 11px/1.1 var(--cx-font)!important;cursor:pointer;box-shadow:none!important;white-space:nowrap}
+#ewToolbar button:hover{background:rgba(255,255,255,.1)!important;border-color:#666!important}
+#ewToolbar button:active{background:rgba(0,0,0,.25)!important}
+#ewToolbar button i{font-style:normal;font-size:23px;line-height:1;display:block}
+#ewToolbar .ms-group{display:flex!important;gap:2px!important;padding:0!important;margin:0!important;background:none!important;border:0!important}
+#ewToolbar .ms-group button i{font-size:23px!important;font-style:normal}
+#ewToolbar .ms-group button span{font-size:11px!important}
+#ewToolbar #multiOpenAll{color:#6fd16f!important}
+#ewToolbar #multiBlackAll{color:#fff!important}
+#ewToolbar #multiCloseAll{color:#ff8a8a!important}
+#ewToolbar .ew-name{display:flex;flex-direction:column;justify-content:center;padding:0 12px;min-width:150px;max-width:300px;border-left:1px solid #202020;cursor:pointer;border-radius:3px}
+#ewToolbar .ew-name:hover{background:rgba(255,255,255,.07)}
+#ewToolbar .ew-name small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a8a8}
+#ewToolbar .ew-name strong{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ewToolbar .ew-name em{font-style:normal;font-size:11px;color:#b9b9b9}
+#ewToolbar .ew-prevnext button{min-width:44px!important}
+
+/* ---------- three panes ---------- */
+html body #multiScreenControl#multiScreenControl.ew .multi-control-layout{flex:1 1 0!important;min-height:120px!important;height:auto!important;max-height:none!important;gap:0!important;padding:0!important;margin:0!important;background:#1a1a1a!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-control-layout>*{min-height:0!important;height:100%!important;max-height:none!important;border-radius:0!important;margin:0!important;background:#232323!important;border:0!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-control-layout .ms-splitter{height:100%!important;background:#111!important;width:6px!important;min-width:6px;flex:none}
+html body #multiScreenControl#multiScreenControl.ew .multi-control-layout .ms-splitter:hover,html body #multiScreenControl#multiScreenControl.ew .multi-control-layout .ms-splitter.dragging{background:var(--ew-accent)!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-song-panel,html body #multiScreenControl#multiScreenControl.ew .multi-top-center-panel,html body #multiScreenControl#multiScreenControl.ew .multi-screen-preview-panel{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:0!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-panel-head,html body #multiScreenControl#multiScreenControl.ew .multi-top-center-panel>.multi-section-head,html body #multiScreenControl#multiScreenControl.ew .multi-screen-output-preview-head{background:var(--ew-bar)!important;border:0!important;border-bottom:1px solid #151515!important;border-radius:0!important;padding:4px 10px!important;margin:0!important;min-height:28px;flex:0 0 auto;display:flex!important;align-items:center!important;gap:8px!important;color:#eee!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-panel-head strong,html body #multiScreenControl#multiScreenControl.ew .multi-top-center-panel>.multi-section-head strong,html body #multiScreenControl#multiScreenControl.ew .multi-screen-output-preview-head strong{font-size:12.5px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:#f0f0f0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html body #multiScreenControl#multiScreenControl.ew .multi-top-center-panel>.multi-section-head span{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-panel-head button{min-height:0!important;padding:2px 8px!important;font-size:11px!important;border-radius:3px!important;background:#525252!important;border:1px solid #666!important;color:#fff!important;box-shadow:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-right-help,html body #multiScreenControl#multiScreenControl.ew .multi-part-preview-help{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-list{flex:1 1 auto!important;overflow:auto!important;padding:0!important;gap:0!important;background:#1c1c1c!important;max-height:none!important;min-height:0!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song{border-radius:0!important;border:0!important;border-bottom:1px solid #111!important;background:linear-gradient(#323232,#2a2a2a)!important;margin:0!important;color:#eee!important;box-shadow:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song.active,html body #multiScreenControl#multiScreenControl.ew .multi-service-song.current{background:linear-gradient(#a3262d,#7a1a20)!important;color:#fff!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song *{color:inherit}
+.ew-drop-before{box-shadow:inset 0 3px 0 0 var(--ew-accent)!important}
+.ew-drop-end{box-shadow:inset 0 -3px 0 0 var(--ew-accent)!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-background-drawer{display:none!important}
+/* preview pane */
+html body #multiScreenControl#multiScreenControl.ew .multi-main-panel .multi-top-center-panel{flex:1 1 auto!important;overflow:auto!important;position:relative}
+html body #multiScreenControl#multiScreenControl.ew .multi-section-buttons{padding:6px 8px!important;background:#2a2a2a!important;border-bottom:1px solid #151515!important;flex:0 0 auto}
+html body #multiScreenControl#multiScreenControl.ew .multi-section-buttons button{border-radius:3px!important}
+.ew-slide-preview{position:absolute;inset:34px 0 0 0;z-index:5;background:#000;display:flex;align-items:center;justify-content:center}
+.ew-slide-preview img{max-width:100%;max-height:100%;object-fit:contain}
+.ew-slide-preview[hidden]{display:none}
+/* live pane */
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-preview-panel{flex:1 1 auto!important;overflow:auto!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-previews{padding:8px!important;gap:8px!important;background:#111!important;flex:1 1 auto!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-output-settings-in-preview{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-output-settings-btn{background:#525252!important;border:1px solid #666!important;color:#fff!important;border-radius:3px!important;min-height:0!important;padding:2px 8px!important}
+.ew-live-drop{outline:3px dashed var(--ew-accent)!important;outline-offset:-4px}
+
+/* ---------- bottom library ---------- */
+#ewLibrary{flex:0 0 var(--ew-lib-h);height:var(--ew-lib-h);min-height:150px;display:flex;flex-direction:column;background:#262626;border-top:1px solid #111;position:relative}
+#ewLibSplit{position:absolute;left:0;right:0;top:-4px;height:8px;cursor:row-resize;z-index:20}
+#ewLibSplit:hover,#ewLibSplit.dragging{background:rgba(47,138,224,.55)}
+.ew-tabs{display:flex;align-items:stretch;background:linear-gradient(#3e3e3e,#2f2f2f);border-bottom:1px solid #151515;flex:0 0 auto;height:32px}
+.ew-tabs button.ew-tab{background:transparent;border:0;border-right:1px solid #1d1d1d;color:#d6d6d6;padding:0 18px;font:600 13px var(--cx-font);cursor:pointer;display:flex;align-items:center;gap:6px}
+.ew-tabs button.ew-tab:hover{background:rgba(255,255,255,.08)}
+.ew-tabs button.ew-tab.on{background:#1f1f1f;color:#fff;box-shadow:inset 0 -2px 0 var(--ew-accent)}
+.ew-tabs .ew-tab-spacer{flex:1}
+.ew-tabs .ew-search{display:flex;align-items:center;margin:4px 8px;background:#1b1b1b;border:1px solid #555;border-radius:3px;padding:0 6px;min-width:220px}
+.ew-tabs .ew-search input{background:transparent;border:0;outline:0;color:#eee;font:13px var(--cx-font);padding:3px 4px;width:100%}
+.ew-body{flex:1 1 auto;min-height:0;display:flex}
+.ew-side{flex:0 0 210px;overflow:auto;background:#2b2b2b;border-right:1px solid #151515;padding:4px 0}
+.ew-side h6{margin:8px 10px 3px;font:700 11px var(--cx-font);letter-spacing:.06em;color:#9a9a9a;text-transform:uppercase}
+.ew-side button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:6px;background:transparent;border:0;color:#e0e0e0;padding:4px 12px;font:13px var(--cx-font);text-align:left;cursor:pointer}
+.ew-side button:hover{background:#3a3a3a}
+.ew-side button.on{background:#5a5a5a;color:#fff}
+.ew-side button small{color:#999}
+.ew-side .ew-big{margin:8px 10px;width:calc(100% - 20px);justify-content:center;background:linear-gradient(#3b8de4,#2468b3);color:#fff;border-radius:3px;padding:7px 10px;font-weight:700}
+.ew-side .ew-big:hover{background:linear-gradient(#52a0f0,#2f78c8)}
+.ew-side .ew-lite{margin:4px 10px;width:calc(100% - 20px);justify-content:center;background:#454545;border:1px solid #666;border-radius:3px}
+.ew-main{flex:1 1 auto;min-width:0;overflow:hidden;background:var(--ew-panel);position:relative}
+.ew-pane{display:none;height:100%;overflow:auto}
+.ew-pane.on{display:block}
+.ew-status{flex:0 0 22px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:linear-gradient(#3a3a3a,#2e2e2e);border-top:1px solid #151515;color:#bbb;font-size:12px}
+/* songs table */
+.ew-songs{width:100%;border-collapse:collapse;font-size:13px}
+.ew-songs thead th{position:sticky;top:0;background:#333;color:#bbb;text-align:left;font-weight:600;padding:4px 10px;border-bottom:1px solid #151515;z-index:2;font-size:12px}
+.ew-songs td{padding:5px 10px;border-bottom:1px solid #2a2a2a;color:#e4e4e4;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.ew-songs tr.ew-song{cursor:grab}
+.ew-songs tr.ew-song:hover{background:#2f3a48}
+.ew-songs tr.ew-song.sel{background:#2f5c93}
+.ew-songs tr.ew-song.dragging{opacity:.45}
+.ew-songs td.ew-add{width:1%;text-align:right}
+.ew-songs td.ew-add button{background:#3b8de4;border:0;color:#fff;border-radius:3px;padding:2px 9px;font:600 12px var(--cx-font);cursor:pointer}
+.ew-songs td.ew-add button:disabled{background:#555;color:#aaa;cursor:default}
+.ew-badge{display:inline-block;background:#3a3a3a;border-radius:9px;padding:0 7px;margin-left:6px;font-size:11px;color:#9fd29f}
+.ew-empty{padding:26px;text-align:center;color:#999;font-size:13px}
+/* moved legacy panels */
+.ew-pane .multi-feature-panel{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 12px!important;margin:0!important;max-height:none!important}
+.ew-pane .multi-feature-toggle{display:none!important}
+.ew-pane .multi-feature-content{display:block!important;max-height:none!important;overflow:visible!important}
+.ew-pane .ms-card{background:#2a2a2a!important;border:1px solid #3d3d3d!important;border-radius:3px!important;box-shadow:none!important}
+.ew-pane .ms-card h4{color:#ddd!important}
+.ew-pane input,.ew-pane select,.ew-pane textarea{background:#1a1a1a!important;color:#eee!important;border:1px solid #555!important;border-radius:3px!important}
+.ew-pane button{border-radius:3px!important}
+.ew-pane .ms-bg-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(128px,1fr))!important;gap:8px!important}
+.ew-pane .ms-gallery-bar .ms-seg,.ew-pane .ms-gallery-hint{display:none!important}
+.ew-pane .ms-drop-strip{display:none!important}
+/* decks */
+.ew-decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;padding:10px}
+.ew-deck{background:#2b2b2b;border:1px solid #444;border-radius:3px;overflow:hidden;cursor:grab}
+.ew-deck:hover{border-color:var(--ew-accent)}
+.ew-deck .th{aspect-ratio:16/9;background:#000 center/contain no-repeat;position:relative}
+.ew-deck .th b{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:9px;font-size:11px;color:#fff}
+.ew-deck .nm{padding:5px 8px;font-size:12.5px;color:#eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ew-deck .ac{display:flex;gap:4px;padding:0 6px 6px}
+.ew-deck .ac button{flex:1;background:#454545;border:1px solid #666;color:#fff;border-radius:3px;font-size:11.5px;padding:3px 4px;cursor:pointer}
+.ew-deck .ac button:hover{background:#2f8ae0}
+.ew-slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px}
+.ew-slide{position:relative;background:#000;border:2px solid #444;border-radius:2px;cursor:grab;aspect-ratio:16/9;background-size:contain;background-repeat:no-repeat;background-position:center}
+.ew-slide:hover{border-color:var(--ew-accent)}
+.ew-slide span{position:absolute;left:3px;top:3px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:0 5px;border-radius:8px}
+.ew-slide button{position:absolute;right:3px;bottom:3px;background:#3b8de4;border:0;color:#fff;border-radius:3px;font-size:11px;padding:1px 7px;cursor:pointer}
+.ew-back{margin:8px 10px 0;background:#454545;border:1px solid #666;color:#fff;border-radius:3px;padding:3px 10px;cursor:pointer;font-size:12px}
+.ew-split2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);height:100%}
+.ew-split2>div{overflow:auto;min-height:0}
+.ew-split2>div+div{border-left:1px solid #151515}
+/* dialogs, toast */
+.ew-modal{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:var(--cx-font)}
+.ew-dlg{width:min(440px,92vw);background:#2e2e2e;border:1px solid #666;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:#eee}
+.ew-dlg header{background:var(--ew-bar);padding:8px 12px;font-weight:700;font-size:13px;border-bottom:1px solid #151515}
+.ew-dlg .bd{padding:14px;display:grid;gap:10px}
+.ew-dlg label{display:grid;gap:4px;font-size:12px;color:#bbb}
+.ew-dlg input{background:#1a1a1a;color:#fff;border:1px solid #666;border-radius:3px;padding:7px 8px;font:14px var(--cx-font)}
+.ew-dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#262626;border-top:1px solid #151515}
+.ew-dlg footer button{background:#4a4a4a;border:1px solid #6a6a6a;color:#fff;border-radius:3px;padding:6px 18px;font:600 13px var(--cx-font);cursor:pointer}
+.ew-dlg footer button.ok{background:linear-gradient(#3b8de4,#2468b3);border-color:#2468b3}
+.ew-dlg .prog{height:8px;background:#1a1a1a;border-radius:4px;overflow:hidden}
+.ew-dlg .prog i{display:block;height:100%;width:0;background:var(--ew-accent);transition:width .15s}
+#ewToast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #555;border-radius:4px;padding:8px 16px;z-index:2147483647;font:600 13px var(--cx-font);box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+#ewToast.on{opacity:1}
+@media (max-width:1280px){html body #multiScreenControl#multiScreenControl.ew .multi-control-layout{overflow:auto!important}}
+
+/* fixes */
+html body #multiScreenControl#multiScreenControl.ew .multi-lower-settings-row,
+html body #multiScreenControl#multiScreenControl.ew .multi-feature-tabs{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew .ew-pane .multi-feature-tabs{display:none!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-column{padding:0!important;gap:0!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-preview-panel-large{margin:0!important;padding:0!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-output-preview-head{margin:0!important}
+.multi-screen-preview-stage .ms-slide-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.multi-output-page-slide.ms-image-slide{padding:0!important;display:block!important;position:relative}
+.multi-output-page-slide.ms-image-slide .ms-slide-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}

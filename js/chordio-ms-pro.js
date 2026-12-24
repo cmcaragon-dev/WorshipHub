@@ -179,7 +179,7 @@
     watch('#multiSectionButtons', { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     watch('#multiServiceSongList', { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     var p = $('#multiScreenControl');
-    if (p) new MutationObserver(function () { if (!p.classList.contains('show')) { p.classList.remove('ms-live'); var h = $('#msHelp'); if (h) h.remove(); } else sync(); }).observe(p, { attributes: true, attributeFilter: ['class'] });
+    if (p) new MutationObserver(function () { if (!p.classList.contains('show')) { if (p.classList.contains('ms-live')) p.classList.remove('ms-live'); var h = $('#msHelp'); if (h) h.remove(); } else sync(); }).observe(p, { attributes: true, attributeFilter: ['class'] });
     var saved = currentPreset();
     if (PRESETS[saved]) { setTimeout(function () { if (window.chordioMsLayout && PRESETS[saved].v) window.chordioMsLayout.set(PRESETS[saved].v); markPreset(saved); }, 0); }
     else markPreset('');

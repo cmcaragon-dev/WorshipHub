@@ -2697,6 +2697,16 @@ function renderMultiScreenPreviews(){
         const stage=document.createElement("div");stage.className="multi-screen-preview-stage";stage.title="Double-click to enlarge this screen";
         stage.ondblclick=(ev)=>{ev.preventDefault();ev.stopPropagation();multiScreenPreviewExpanded=(multiScreenPreviewExpanded===n?0:n);renderMultiScreenPreviews();};
         if(multiScreenEnabled[n]===false) stage.innerHTML='<span class="multi-preview-empty">Screen disabled</span>';
+        else if(multiActivePageSlide&&(multiActivePageSlide.image||multiActivePageSlide.text)&&multiScreenModes[n]!=="blank"){
+            stage.style.background="#000";
+            if(multiActivePageSlide.image){
+                const im=document.createElement("img");im.className="ms-slide-img";im.alt="";im.draggable=false;stage.appendChild(im);
+                const cache=(window.__msSlideUrls=window.__msSlideUrls||new Map());const key=String(multiActivePageSlide.image);
+                if(cache.has(key))im.src=cache.get(key);else chordioResolveBackgroundUrl(key).then(u=>{if(u){cache.set(key,u);im.src=u;}});
+            }else{
+                const t=document.createElement("div");t.className="multi-preview-bg-overlay";t.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:8%;font-weight:700;font-size:clamp(8px,1.4vw,18px);white-space:pre-wrap";t.textContent=String(multiActivePageSlide.text||"");stage.appendChild(t);
+            }
+        }
         else if(!song||!selected) stage.innerHTML='<span class="multi-preview-empty">No song selected</span>';
         else if(multiScreenModes[n]==="blank") stage.innerHTML='<span class="multi-preview-empty">BLACK / BLANK</span>';
         else {
@@ -2985,6 +2995,13 @@ function renderMultiScreenOutput(message){
     const next=message?.serviceSongs?.[Number(message?.serviceIndex)+1];document.getElementById("multiOutputNextTitle").textContent=next?.title||"END OF SERVICE";document.getElementById("multiOutputNextKey").textContent=next?`Service Key: ${next.serviceKey||next.key||next.originalKey||"—"}`:"";
     const pageSlide=message?.activePageSlide||null;
     if(pageSlide && enabled){
+        if(pageSlide.image){
+            root.classList.add("multi-page-slide-active");output.className="multi-output-page-slide ms-image-slide";output.innerHTML="";
+            const im=document.createElement("img");im.className="ms-slide-img";im.alt=pageSlide.title||"";im.draggable=false;output.appendChild(im);
+            const cache=(window.__msSlideUrls=window.__msSlideUrls||new Map());const key=String(pageSlide.image);
+            if(cache.has(key))im.src=cache.get(key);else chordioResolveBackgroundUrl(key).then(u=>{if(u){cache.set(key,u);im.src=u;}});
+            document.getElementById("multiOutputSection").textContent="PRESENTATION";return;
+        }
         root.classList.add("multi-page-slide-active");output.className="multi-output-page-slide";output.innerHTML="";const slide=document.createElement("div");slide.className="multi-page-slide-output-card";const st=document.createElement("div");st.className="multi-page-slide-output-title";st.textContent=pageSlide.title||"";const body=document.createElement("div");body.className="multi-page-slide-output-text";body.textContent=String(pageSlide.text||"");const typ=message?.lyricsSettings||getMultiLyricsSettings();body.style.fontFamily=typ.fontFamily||"Arial";body.style.fontWeight=typ.bold?"800":"400";body.style.fontStyle=typ.italic?"italic":"normal";body.style.textDecoration=typ.underline?"underline":"none";body.style.color=typ.color||"#FFFFFF";body.style.letterSpacing=`${Number(typ.letterSpacing||0)}px`;slide.append(st,body);output.appendChild(slide);fitMultiPageSlideText(output,body,typ);document.getElementById("multiOutputSection").textContent="PAGE SLIDE";return;}
     if(message?.black||message?.logo||!enabled||mode==="blank"){output.innerHTML="";return;}
     const source=normalizeSections(data.sections||[]),layout=message?.layout||getPresentationLayout();const visible=layout.map(item=>({item,section:source[Number(item.id)]})).filter(x=>x.section&&x.item.visible!==false);const idx=Math.max(0,Math.min(Number(message?.sectionIndex??0),Math.max(0,visible.length-1)));const settings={spacing:1.15,vertical:50,font:100,align:"center",...(message?.lyricsSettings||{})};const outputLyricsOverrides=message?.lyricsOverrides||{};
@@ -3238,8 +3255,6 @@ async function openMultiServiceSwitcher(){
             const count=Array.isArray(item.songs)?item.songs.length:0;
             const b=document.createElement("button");b.type="button";b.className="ms-svc-item"+(String(item.id)===String(service?.id)?" current":"");
             b.innerHTML=`<span><strong>${esc(item.name||"Unnamed Service")}</strong><small>${esc(item.date||"Date not set")} · ${count} ${count===1?"song":"songs"}</small></span><em>${String(item.id)===String(service?.id)?"CURRENT":"OPEN"}</em>`;
-            b.disabled=count===0&&String(item.id)!==String(service?.id);
-            if(b.disabled)b.title="This Service Planner has no songs yet.";
             b.onclick=async()=>{b.disabled=true;const ok=await multiScreenSwitchService(item.id);if(ok)multiCloseServiceSwitcher();else b.disabled=false;};
             box.appendChild(b);
         });
@@ -3255,7 +3270,7 @@ async function multiScreenSwitchService(serviceId){
         if(!snap.exists()){alert("Service Planner not found.");return false;}
         next={id:snap.id,...snap.data()};
     }catch(error){console.warn("Unable to load Service Planner:",error);alert("Unable to load that Service Planner. Please try again.");return false;}
-    if(!Array.isArray(next.songs)||!next.songs.length){alert("This Service Planner has no songs yet.");return false;}
+    if(!Array.isArray(next.songs))next.songs=[];
     const previous={service,song,index,transposeSteps,q:multiScreenQueueIndex,sec:multiScreenCurrentSection,slide:multiActivePageSlide};
     try{
         const set=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
@@ -3268,8 +3283,13 @@ async function multiScreenSwitchService(serviceId){
         try{const u=new URL(location.href);u.searchParams.set("serviceId",id);u.searchParams.set("id",String(first.id||""));u.searchParams.set("multiScreenStart","1");history.replaceState(history.state,"",u.href);}catch(_){}
         loadServiceScopedMultiBackground();
         multiActivePageSlide=null;multiSelectedPageSlideIndex=-1;multiScreenQueueIndex=0;multiScreenCurrentSection=0;customPresentationSectionIndex=0;index=0;
-        const ok=await selectMultiScreenQueueEntry(0);
-        if(!ok)throw new Error("The first song of the planner could not be selected.");
+        if(multiScreenQueue().length){
+            const ok=await selectMultiScreenQueueEntry(0);
+            if(!ok)throw new Error("The first song of the planner could not be selected.");
+        }else{
+            song=null;index=0;multiActivePageSlide=null;
+            renderMultiScreenControl();multiScreenBroadcast({sectionIndex:0,activePageSlide:null});
+        }
         multiScreenCurrentSection=0;multiScreenClampSection();
         multiScreenResync();
         // Re-send to every open output window a few times so none misses the switch.
@@ -3286,6 +3306,100 @@ async function multiScreenSwitchService(serviceId){
     }
 }
 window.openMultiServiceSwitcher=openMultiServiceSwitcher;
+
+// ---- Bridge used by the EasyWorship-style layout (js/chordio-ms-ew.js) ----
+window.chordioMsApi={
+    getService:()=>service,
+    isReady:()=>!!auth.currentUser,
+    getQueue:()=>multiScreenQueue().map(x=>({type:x.type,id:x.id,title:x.item?.title||"",slide:x.type==="presentation"?(x.item?.presentationSlide||null):null})),
+    libraryNow:()=>multiSongLibrary().filter(x=>x&&x.deletedSong!==true),
+    async getLibrary(){try{await refreshMultiSongLibrary();}catch(_){}return multiSongLibrary().filter(x=>x&&x.deletedSong!==true);},
+    async addSong(source,at){
+        if(!source)return false;
+        const before=(service?.songs||[]).length;
+        await addSongToCurrentMultiService(source);
+        if((service?.songs||[]).length===before)return false;
+        try{ensureServiceSongInstanceIds();}catch(_){}
+        if(Number.isInteger(at)&&at>=0){
+            const q=multiScreenQueue();const i=q.findIndex(x=>x.type==="song"&&Number(x.sourceIndex)===before);
+            if(i>=0&&i!==at){const [it]=q.splice(i,1);q.splice(Math.min(at,q.length),0,it);await saveMultiScreenQueue(q);}
+        }
+        if(!song&&multiScreenQueue().length)await selectMultiScreenQueueEntry(0);
+        renderMultiScreenControl();multiScreenBroadcast({});
+        return true;
+    },
+    async newService(name,date){
+        if(!auth.currentUser){alert("Please login first.");return false;}
+        const id=String(Date.now());
+        const data={id,name:String(name||"New Service").trim()||"New Service",date:String(date||""),songs:[],notes:[],multiScreenQueue:[],multiScreenPresentations:[],createdAt:new Date().toISOString()};
+        await setDoc(doc(db,"users",auth.currentUser.uid,"services",id),{...data,updatedAt:serverTimestamp()},{merge:true});
+        return multiScreenSwitchService(id);
+    },
+    exportService(){
+        if(!service)return null;
+        const copy=JSON.parse(JSON.stringify(service));
+        delete copy.updatedAt;
+        return {format:"chordio-service",version:1,exportedAt:new Date().toISOString(),service:copy};
+    },
+    async importService(obj){
+        const src=obj?.format==="chordio-service"?obj.service:obj;
+        if(!src||!Array.isArray(src.songs)){throw new Error("This file is not a CHORDIO service planner.");}
+        if(!auth.currentUser){alert("Please login first.");return false;}
+        const id=String(Date.now());
+        const data={...JSON.parse(JSON.stringify(src)),id,name:String(src.name||"Imported service"),createdAt:new Date().toISOString()};
+        data.songs=data.songs.map((x,i)=>({...x,_chordioInstanceId:createServiceSongInstanceId(i)}));
+        data.multiScreenQueue=[];
+        await setDoc(doc(db,"users",auth.currentUser.uid,"services",id),{...data,updatedAt:serverTimestamp()},{merge:true});
+        return multiScreenSwitchService(id);
+    },
+    async saveAs(name){
+        const data=window.chordioMsApi.exportService();if(!data||!auth.currentUser)return false;
+        const copy=data.service;const id=String(Date.now());
+        copy.id=id;copy.name=String(name||copy.name||"Service")||"Service";copy.createdAt=new Date().toISOString();
+        await setDoc(doc(db,"users",auth.currentUser.uid,"services",id),{...copy,updatedAt:serverTimestamp()},{merge:true});
+        return multiScreenSwitchService(id);
+    },
+    async saveNow(){
+        if(!service?.id||!auth.currentUser)return false;
+        const sid=String(service.id);
+        try{await setDoc(doc(db,"users",auth.currentUser.uid,"services",sid),{name:service.name||"",date:service.date||"",songs:service.songs||[],multiScreenQueue:multiScreenQueue().map(multiScreenQueueRef),multiScreenPresentations:service.multiScreenPresentations||[],updatedAt:serverTimestamp()},{merge:true});return true;}
+        catch(error){console.warn("Save failed:",error);return false;}
+    },
+    async renameService(name,date){
+        if(!service?.id||!auth.currentUser)return false;
+        service={...service,name:String(name||service.name||""),date:date!==undefined?String(date):service.date};
+        try{localStorage.setItem("currentServiceSnapshot",JSON.stringify(service));localStorage.setItem("currentServiceName",service.name);}catch(_){}
+        return window.chordioMsApi.saveNow();
+    },
+    async addSlides(title,slides,at){
+        if(!service||!Array.isArray(slides)||!slides.length)return false;
+        const stamp=Date.now();
+        const pres=[...(service.multiScreenPresentations||[])];
+        const entries=slides.map((sl,i)=>{
+            const sid=`slide-${stamp}-${i}`;
+            const t=slides.length>1?`${title} – ${i+1}`:title;
+            return {id:`presentation-${sid}`,title:t,artist:"Presentation",presentation:true,presentationForSongId:"",presentationSourceSongTitle:"",presentationSlide:{id:sid,title:t,text:sl.text||"",image:sl.image||"",kind:sl.kind||(sl.image?"image":"text")},presentationSlideIndex:0};
+        });
+        await saveMultiScreenPresentationStore([...pres,...entries]);
+        const q=multiScreenQueue().filter(x=>!(x.type==="presentation"&&entries.some(e=>e.id===x.id)));
+        const pos=Number.isInteger(at)&&at>=0?Math.min(at,q.length):q.length;
+        q.splice(pos,0,...entries.map(e=>({type:"presentation",id:e.id,item:e})));
+        await saveMultiScreenQueue(q);
+        if(!song)await selectMultiScreenQueueEntry(pos);
+        renderMultiScreenControl();multiScreenBroadcast({});
+        return entries.map(e=>e.id);
+    },
+    async saveSlideImage(blob,name){
+        const id="pptx-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+        const db=await chordioOpenUploadedBackgroundDB();
+        await new Promise((res,rej)=>{const tx=db.transaction(CHORDIO_UPLOADED_BG_STORE,"readwrite");tx.objectStore(CHORDIO_UPLOADED_BG_STORE).put({id,name:String(name||"slide"),type:blob.type||"image/png",size:blob.size||0,createdAt:Date.now(),blob,hidden:true});tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});
+        db.close();return "idb://"+id;
+    },
+    async select(i){return selectMultiScreenQueueEntry(i);},
+    queueIndex:()=>multiScreenQueueIndex,
+    refresh(){renderMultiScreenControl();multiScreenBroadcast({});},
+    async assignBackground(value,queueIndex){return chordioAssignBackground(value,queueIndex);}
+};
 
 function initMultiScreen(){
     initSongSyncChannel();

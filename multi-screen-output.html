@@ -333,6 +333,13 @@ function render(msg){
   if(state.activePageSlide&&enabled&&!state.black&&!state.logo){
     $('header').style.display='none';$('lower').style.display='none';
     $('content').innerHTML='';
+    if(state.activePageSlide.image){
+      const im=document.createElement('img');im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';im.alt='';
+      $('content').append(im);
+      const cache=(window.__msSlideUrls=window.__msSlideUrls||new Map()),key=String(state.activePageSlide.image);
+      if(cache.has(key))im.src=cache.get(key);else chordioResolveBackgroundUrl(key).then(u=>{if(u){cache.set(key,u);im.src=u;}});
+      return;
+    }
     const pg=document.createElement('div');pg.className='page';
     const card=document.createElement('div');card.className='page-card';
     const t=document.createElement('div');t.className='page-title';t.textContent=state.activePageSlide.title||'';
