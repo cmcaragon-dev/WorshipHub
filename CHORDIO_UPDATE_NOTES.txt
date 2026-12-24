@@ -109,3 +109,18 @@ New layout (css/chordio-ms-ew.css, js/chordio-ms-ew.js, js/chordio-pptx.js):
  - Empty planners are now allowed in Multi-Screen (Change planner no longer refuses them).
 PowerPoint import draws text, pictures, backgrounds and basic shapes. Animations, transitions, video, charts and SmartArt are not supported.
 Fixes: a feedback loop in the Pro layer's class observer; slide images now show in the Live previews and output windows.
+
+CHORDIO v3.16 - Ministry Schedule for admins (2026-12-24)
+New page ministry.html (admin only; button "Ministry Schedule" under Settings on the dashboard):
+ - Members & tasks: add members, then click task buttons (Worship Leader, Back Up Singers, Lead Guitar, Rhythm Guitar, Bass Guitar,
+   Multimedia, Sound System, Keyboard, Synthesizer, Drummer; more tasks can be added).
+ - Monthly schedule: one column per Sunday (add/remove/change dates, optional service label), pick names per task,
+   yellow = same person on two tasks that day, Auto-fill rotates fairly, saved automatically.
+ - Print: one A4 landscape page with church name, month, tasks down the side and dates across, black on white.
+Data is stored in the signed-in admin's own account (users/<uid>/ministry).
+
+CHORDIO v3.17 - Ministry Schedule print redesign (2026-12-24)
+ - Print now matches a church line-up sheet: green banner (church name + schedule title), date columns (20-Nov style), banded task rows, coloured footer with note and coordinators line.
+ - Can print 1, 2 or 3 months on the same single page. Optional black-and-white version.
+ - New task types: "Type text" tasks (e.g. Uniform colour) alongside "Pick people" tasks; extra suggestions (Call to Worship, Intercessory Prayer, Exhorter...).
+ - Tasks can be reordered or deleted; "Merge" joins neighbouring dates with the same person (e.g. Worship Leader).

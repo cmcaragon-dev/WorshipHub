@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="js/chordio-theme.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHORDIO — Ministry Schedule</title>
+<link rel="icon" type="image/png" href="images/chordio-favicon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F766E">
+<link rel="stylesheet" href="css/ministry.css">
+</head>
+<body>
+<header class="mn-head">
+  <div class="mn-brand"><img src="images/chordio-topbar.png" alt="CHORDIO"><div><h1>CHORDIO</h1><p>Ministry Schedule</p></div></div>
+  <div class="mn-head-actions"><span id="mnSave" class="mn-save" aria-live="polite"></span><button type="button" class="mn-btn ghost" onclick="window.location.href='index.html'">← Back to Dashboard</button></div>
+</header>
+<main class="mn-main">
+  <div id="mnGate" class="mn-gate">Checking your permissions…</div>
+  <div id="mnApp" hidden>
+    <nav class="mn-tabs" role="tablist">
+      <button type="button" role="tab" class="on" data-tab="sched">📅 Monthly schedule</button>
+      <button type="button" role="tab" data-tab="members">👥 Members &amp; tasks</button>
+    </nav>
+
+    <section id="mnSched" class="mn-pane on">
+      <div class="mn-bar">
+        <div class="mn-month">
+          <button type="button" class="mn-btn" id="mnPrev" aria-label="Previous month">◀</button>
+          <input type="month" id="mnMonth" aria-label="Month">
+          <button type="button" class="mn-btn" id="mnNext" aria-label="Next month">▶</button>
+        </div>
+        <label class="mn-field">Church name<input id="mnChurch" placeholder="Printed in the green banner"></label>
+        <label class="mn-field">Schedule title<input id="mnTitle" placeholder="Music Ministry Schedule 2026-2027"></label>
+        <div class="mn-spacer"></div>
+        <button type="button" class="mn-btn" id="mnAddDate">＋ Add date</button>
+        <button type="button" class="mn-btn" id="mnAuto" title="Fill empty boxes with members who do that task, rotating fairly">✨ Auto-fill empty</button>
+        <button type="button" class="mn-btn" id="mnClear">Clear names</button>
+        <button type="button" class="mn-btn primary" id="mnPrint">🖨 Print (1 page)</button>
+      </div>
+      <p class="mn-hint">Pick a name in each box. Only members ticked for that task appear in the list. A yellow name means the person is already scheduled for another task on the same date.</p>
+      <details class="mn-details"><summary>Print details</summary>
+        <div class="mn-detail-grid">
+          <label class="mn-field">Months on one page<select id="mnSpan"><option value="1">This month only</option><option value="2">This + next month</option><option value="3">This + next 2 months</option></select></label>
+          <label class="mn-field">Coordinators line<input id="mnCoord" placeholder="Music Coordinator: … | Asst. Music Coordinator: …"></label>
+          <label class="mn-field wide">Footer note<input id="mnNote" placeholder="e.g. Line-up to be submitted 1-2 months before the practice."></label>
+          <label class="mn-check"><input type="checkbox" id="mnPlain"> Black &amp; white print (no colours)</label>
+        </div>
+      </details>
+      <div class="mn-gridwrap"><table id="mnGrid" class="mn-grid"></table></div>
+    </section>
+
+    <section id="mnMembers" class="mn-pane">
+      <div class="mn-bar">
+        <form id="mnAddForm" class="mn-addform">
+          <input id="mnNewName" placeholder="New member name" required autocomplete="off">
+          <input id="mnNewPhone" placeholder="Phone (optional)" autocomplete="off">
+          <button class="mn-btn primary" type="submit">＋ Add member</button>
+        </form>
+        <div class="mn-spacer"></div>
+        <form id="mnRoleForm" class="mn-addform">
+          <input id="mnNewRole" list="mnRoleSuggest" placeholder="Add another task…" autocomplete="off">
+          <datalist id="mnRoleSuggest"><option value="Uniform"><option value="Call to Worship"><option value="Intercessory Prayer"><option value="Exhorter"><option value="Technical"><option value="Welcome"><option value="WL Breaking"><option value="Preacher"></datalist>
+          <select id="mnNewRoleType" aria-label="Task type"><option value="person">Pick people</option><option value="text">Type text (e.g. uniform)</option></select>
+          <button class="mn-btn" type="submit">＋ Task</button>
+        </form>
+      </div>
+      <p class="mn-hint">Click the task buttons on a member to switch them on or off. Those are the tasks the person can be scheduled for.</p>
+      <div id="mnMemberList" class="mn-members"></div>
+      <h3 class="mn-h3">Tasks &amp; print order</h3>
+      <p class="mn-hint">Use ▲▼ to change the order on the schedule and print. “Merge” joins neighbouring dates when the same people are on them (like the Worship Leader row).</p>
+      <div id="mnTaskList" class="mn-tasklist"></div>
+    </section>
+  </div>
+</main>
+
+<section id="mnPrintSheet" aria-hidden="true"></section>
+<script type="module" src="js/ministry.js"></script>
+</body>
+</html>
