@@ -124,3 +124,26 @@ CHORDIO v3.17 - Ministry Schedule print redesign (2026-12-24)
  - Can print 1, 2 or 3 months on the same single page. Optional black-and-white version.
  - New task types: "Type text" tasks (e.g. Uniform colour) alongside "Pick people" tasks; extra suggestions (Call to Worship, Intercessory Prayer, Exhorter...).
  - Tasks can be reordered or deleted; "Merge" joins neighbouring dates with the same person (e.g. Worship Leader).
+
+CHORDIO v3.18 - Saved Ministry Schedules (2026-12-27)
+ - New "Saved schedules" list: every schedule is saved automatically and listed with its date range, number of dates and names placed.
+ - Open / Edit, Duplicate, Print and Delete from the list; Save, Save as copy and rename inside the editor.
+ - Create a schedule for 1, 2, 3 or 6 months at once, add more months or single dates later.
+ - Print title, footer note, coordinators line and black & white option are now saved per schedule.
+ - Schedules made with the earlier monthly version are imported into the list automatically.
+
+CHORDIO v3.19 - Friday Service schedules + By member view (2026-12-27)
+ - Saved schedules now has two lists: Music ministry and Friday service. Friday schedules default to Fridays, have their own task list
+   (editable: add, rename, reorder, delete) and a blue print sheet. Save, edit, duplicate, delete and print work the same.
+ - Members & tasks: each member now has task buttons for Music ministry and for Friday service.
+ - New "By member" tab: pick a person to see only the dates and tasks where they are involved, across all saved schedules; printable.
+ - Fix: the "new member" and "new schedule" boxes shared one element id, which could stop Add member from working.
+
+CHORDIO v3.20 - Friday Service sheet matches the Jesus First format (2026-12-27)
+ - Friday tasks now: Service Coordinator, Opening Prayer, Bible Reader & Announcement, Messenger (highlighted), Lord Supper, Closing Prayer & Benediction,
+   Temple Keeping, Usher (typed text that spans all dates), Cooking, Dishwashing. "Use the Jesus First Friday format" button resets to this list.
+ - Friday print: logo + church name + title + verse line on top, grey date row, light-green task column, amber highlighted row, black grid, one page.
+ - New: church logo upload, verse line, "Highlight" per task, "same for all dates" button for typed rows.
+
+CHORDIO v3.21 - Built-in church logo on schedule prints (2026-12-27)
+ - The Jesus First tree logo (images/jfcm-logo.png) is now printed on both the Music and Friday service schedules. An uploaded logo replaces it.

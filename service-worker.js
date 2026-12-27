@@ -7,7 +7,7 @@
  *  - Bump VERSION on every release. The old caches are deleted and the open pages are told to reload.
  *  - Installing never fails because one file is missing; each file is stored on its own.
  */
-const VERSION = 'v23';
+const VERSION = 'v27';
 const CACHE = 'chordio-shell-' + VERSION;
 const RUNTIME = 'chordio-runtime-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -31,6 +31,7 @@ const SHELL = [
   "./css/chordio-ms-pro.css",
   "./css/chordio-ms-ew.css",
   "./css/ministry.css",
+  "./images/jfcm-logo.png",
   "./ministry.html",
   "./js/ministry.js",
   "./js/ministry-link.js",

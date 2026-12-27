@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, setDoc, getDocs, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ADMIN_EMAILS = new Set(["jfcm.s07@gmail.com", "cmcaragon@gmail.com"]);
 const DEFAULT_ROLES = ["Worship Leader","Back Up Singers","Lead Guitar","Rhythm Guitar","Bass Guitar","Multimedia","Sound System","Keyboard","Synthesizer","Drummer"];
@@ -8,17 +8,28 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid8 = () => Math.random().toString(36).slice(2, 10);
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || uid8();
 
 let user = null;
-let roster = { church: "", title: "", note: "", coord: "", span: 1, plain: false, roles: DEFAULT_ROLES.map(n => ({ id: slug(n), name: n, type: "person", merge: n === "Worship Leader" })), members: [] };
-let monthKey = "";           // YYYY-MM
-let sched = { dates: [] };   // { dates:[{id,date,label,assign:{roleId:[memberId]}}] }
+const DEFAULT_FRIDAY = [["Service Coordinator"], ["Opening Prayer"], ["Bible Reader & Announcement"], ["Messenger", "person", true], ["Lord Supper"], ["Closing Prayer & Benediction"], ["Temple Keeping", "text", false, true], ["Usher", "text", false, true], ["Cooking"], ["Dishwashing"]];
+const fridayRoles = () => DEFAULT_FRIDAY.map(([n, t, hl, mg]) => ({ id: "fri-" + slug(n), name: n, type: t || "person", merge: !!mg, hl: !!hl }));
+let roster = { church: "", roles: DEFAULT_ROLES.map(n => ({ id: slug(n), name: n, type: "person", merge: n === "Worship Leader" })), froles: [], logo: "", members: [] };
+roster.froles = fridayRoles();
+let cur = null;              // the schedule being edited: {id,name,title,note,coord,plain,dates:[{id,date,label,assign,text}]}
+let sched = { dates: [] };   // alias of cur (kept so grid code reads sched.dates)
+let kindView = "music";
+const allRoles = () => roster.roles.concat(roster.froles);
+const curRoles = () => (cur && cur.kind === "friday" ? roster.froles : roster.roles);
+const locate = id => { for (const arr of [roster.roles, roster.froles]) { const i = arr.findIndex(r => r.id === id); if (i >= 0) return { arr, i }; } return null; };
+let monthKey = new Date().toISOString().slice(0, 7);
+let savedList = [];
 let saveTimer = null, saving = 0;
 
 /* ---------- storage ---------- */
 const rosterRef = () => doc(db, "users", user.uid, "ministry", "roster");
-const schedRef = key => doc(db, "users", user.uid, "ministry", "sched-" + key);
+const schRef = id => doc(db, "users", user.uid, "ministry", "sch-" + id);
+const legacyRef = key => doc(db, "users", user.uid, "ministry", "sched-" + key);
 function setStatus(t) { const e = $("#mnSave"); if (e) e.textContent = t; }
 function queueSave(kind) {
   setStatus("Saving…");
@@ -29,9 +40,9 @@ function queueSave(kind) {
 async function flush() {
   const kinds = Array.from(queueSave.dirty || []); queueSave.dirty = new Set();
   try {
-    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, title: roster.title, note: roster.note, coord: roster.coord, span: roster.span, plain: roster.plain, roles: roster.roles, members: roster.members, updatedAt: serverTimestamp() }, { merge: true });
-    if (kinds.includes("sched")) await setDoc(schedRef(monthKey), { month: monthKey, dates: sched.dates, updatedAt: serverTimestamp() }, { merge: true });
-    setStatus("Saved ✓");
+    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, logo: roster.logo || "", roles: roster.roles, froles: roster.froles, members: roster.members, updatedAtMs: Date.now() }, { merge: true });
+    if (kinds.includes("sched") && cur) { cur.updatedAtMs = Date.now(); await setDoc(schRef(cur.id), JSON.parse(JSON.stringify(cur)), { merge: true }); }
+    setStatus("Saved ✓ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   } catch (e) { console.warn(e); setStatus("Could not save"); alert("Could not save. Check your connection and try again."); }
 }
 async function loadRoster() {
@@ -39,29 +50,93 @@ async function loadRoster() {
     const s = await getDoc(rosterRef());
     if (s.exists()) {
       const d = s.data() || {};
+      roster.logo = d.logo || "";
+      if (Array.isArray(d.froles) && d.froles.length) roster.froles = d.froles.map(r => ({ type: "person", merge: false, ...r }));
       if (Array.isArray(d.roles) && d.roles.length) roster.roles = d.roles.map(r => ({ type: "person", merge: false, ...r }));
-      ["title", "note", "coord"].forEach(k => roster[k] = d[k] || "");
-      roster.span = Number(d.span) || 1; roster.plain = d.plain === true;
       if (Array.isArray(d.members)) roster.members = d.members;
       roster.church = d.church || "";
     }
   } catch (e) { console.warn(e); }
 }
-function sundays(key) {
+function sundays(key, dow = 0) {
   const [y, m] = key.split("-").map(Number); const out = []; const d = new Date(y, m - 1, 1);
-  while (d.getMonth() === m - 1) { if (d.getDay() === 0) out.push(fmtISO(d)); d.setDate(d.getDate() + 1); }
+  while (d.getMonth() === m - 1) { if (d.getDay() === dow) out.push(fmtISO(d)); d.setDate(d.getDate() + 1); }
   return out;
 }
 const fmtISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-async function loadMonth(key) {
-  monthKey = key; $("#mnMonth").value = key;
-  sched = { dates: [] };
-  try {
-    const s = await getDoc(schedRef(key));
-    if (s.exists() && Array.isArray(s.data().dates)) sched.dates = s.data().dates;
-  } catch (e) { console.warn(e); }
-  if (!sched.dates.length) { sched.dates = sundays(key).map(d => ({ id: uid8(), date: d, label: "", assign: {} })); }
-  renderGrid();
+const mkDates = (key, n, kind) => { const [y, m] = key.split("-").map(Number); const out = []; for (let i = 0; i < n; i++) { const dt = new Date(y, m - 1 + i, 1); const k = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`; sundays(k, kind === "friday" ? 5 : 0).forEach(d => out.push({ id: uid8(), date: d, label: "", assign: {}, text: {} })); } return out; };
+const rangeText = dates => { if (!dates || !dates.length) return "No dates yet"; const a = dates.map(d => d.date).sort(); const f = iso => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MON[m - 1]} ${y}`; }; return a[0] === a[a.length - 1] ? f(a[0]) : `${f(a[0])} – ${f(a[a.length - 1])}`; };
+async function loadSaved() {
+  let docs = [];
+  try { const snap = await getDocs(collection(db, "users", user.uid, "ministry")); docs = snap.docs || []; } catch (e) { console.warn(e); }
+  const list = []; const legacy = [];
+  docs.forEach(x => { const id = x.id || (x.ref && x.ref.id) || ""; const d = x.data ? x.data() : {}; if (id.startsWith("sch-") && Array.isArray(d.dates)) list.push({ ...d, id: d.id || id.slice(4) }); else if (id.startsWith("sched-") && Array.isArray(d.dates) && !d.migrated) legacy.push({ key: id.slice(6), d }); });
+  for (const l of legacy) { // one-time import of schedules made with the earlier monthly version
+    const [y, m] = l.key.split("-").map(Number); const nid = uid8();
+    const o = { id: nid, name: new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" }), title: "", note: "", coord: "", plain: false, dates: l.d.dates, createdAtMs: Date.now(), updatedAtMs: Date.now() };
+    try { await setDoc(schRef(nid), o, { merge: true }); await setDoc(legacyRef(l.key), { migrated: true }, { merge: true }); list.push(o); } catch (_) {}
+  }
+  savedList = list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+  renderSaved();
+}
+function renderSaved() {
+  const host = $("#mnSavedList");
+  const shown = savedList.filter(x => (x.kind || "music") === kindView);
+  $$(".mn-kind button").forEach(b => { b.classList.toggle("on", b.dataset.kind === kindView); const n = savedList.filter(x => (x.kind || "music") === b.dataset.kind).length; b.querySelector("i").textContent = n; });
+  $("#mnSchName").placeholder = kindView === "friday" ? "Friday Service Schedule 2027" : "Music Ministry Schedule 2026-2027";
+  if (!shown.length) { host.innerHTML = '<div class="mn-empty">No saved schedules in this list yet. Create your first one above — it is saved automatically and will appear here.</div>'; return; }
+  host.innerHTML = shown.map(x => { const assigned = (x.dates || []).reduce((n, d) => n + Object.values(d.assign || {}).reduce((a, v) => a + v.length, 0), 0);
+    return `<article class="mn-saved" data-id="${esc(x.id)}"><div class="hd"><h3>${esc(x.name || "Untitled schedule")}</h3><span class="rg">${esc(rangeText(x.dates))}</span></div>
+    <div class="meta">${(x.dates || []).length} date${(x.dates || []).length === 1 ? "" : "s"} · ${assigned} name${assigned === 1 ? "" : "s"} placed${x.updatedAtMs ? " · edited " + new Date(x.updatedAtMs).toLocaleDateString() : ""}</div>
+    <div class="ac"><button type="button" class="mn-btn primary" data-open>✏️ Open / Edit</button><button type="button" class="mn-btn" data-dup>⧉ Duplicate</button><button type="button" class="mn-btn" data-print>🖨 Print</button><button type="button" class="mn-btn danger" data-del>Delete</button></div></article>`; }).join("");
+}
+function showTab(name) {
+  $$(".mn-tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+  ["saved", "sched", "members", "who"].forEach(t => $("#mn" + { saved: "Saved", sched: "Sched", members: "Members", who: "WhoPane" }[t]).classList.toggle("on", t === name));
+  if (name === "sched") { renderGrid(); } else if (name === "members") renderMembers(); else if (name === "who") renderByMember(); else renderSaved();
+}
+async function persistNow() { clearTimeout(saveTimer); if (queueSave.dirty && queueSave.dirty.size) await flush(); }
+async function openSchedule(obj, tab) {
+  await persistNow();
+  cur = JSON.parse(JSON.stringify(obj)); cur.dates = cur.dates || []; cur.dates.forEach(d => { d.assign = d.assign || {}; d.text = d.text || {}; if (!d.id) d.id = uid8(); });
+  sched = cur;
+  $("#mnName").value = cur.name || ""; $("#mnTitle").value = cur.title || ""; $("#mnVerse").value = cur.verse || ""; $("#mnLogoState").textContent = roster.logo ? "Logo added" : "No logo"; $("#mnCoord").value = cur.coord || ""; $("#mnNote").value = cur.note || ""; $("#mnPlain").checked = cur.plain === true;
+  cur.kind = cur.kind || "music";
+  $("#mnEditTab").disabled = false; $("#mnAddMonthLabel").textContent = cur.kind === "friday" ? "Add the Fridays of a month" : "Add the Sundays of a month";
+  showTab(tab || "sched");
+}
+async function createSchedule(name, startKey, months) {
+  const o = { id: uid8(), kind: kindView, name: name || (kindView === "friday" ? "Friday Service Schedule" : "New schedule"), title: "", note: "", coord: "", plain: false, dates: mkDates(startKey, months, kindView), createdAtMs: Date.now(), updatedAtMs: Date.now() };
+  try { await setDoc(schRef(o.id), o, { merge: true }); } catch (e) { alert("Could not save the new schedule."); return; }
+  savedList.unshift(o); await openSchedule(o); setStatus("Created ✓");
+}
+async function duplicateSchedule(id) {
+  const src = savedList.find(x => x.id === id) || (cur && cur.id === id ? cur : null); if (!src) return;
+  const o = JSON.parse(JSON.stringify(src)); o.id = uid8(); o.name = (src.name || "Schedule") + " (copy)"; o.createdAtMs = o.updatedAtMs = Date.now(); o.dates.forEach(d => d.id = uid8());
+  try { await setDoc(schRef(o.id), o, { merge: true }); } catch (e) { alert("Could not duplicate."); return; }
+  savedList.unshift(o); renderSaved(); setStatus("Duplicated ✓");
+}
+async function deleteSchedule(id) {
+  const x = savedList.find(v => v.id === id); if (!x) return;
+  if (!confirm(`Delete "${x.name}"? This cannot be undone.`)) return;
+  try { await deleteDoc(schRef(id)); } catch (e) { alert("Could not delete."); return; }
+  savedList = savedList.filter(v => v.id !== id); if (cur && cur.id === id) { cur = null; sched = { dates: [] }; $("#mnEditTab").disabled = true; }
+  renderSaved(); setStatus("Deleted");
+}
+function wireSaved() {
+  $$(".mn-kind button").forEach(b => b.addEventListener("click", () => { kindView = b.dataset.kind; renderSaved(); }));
+  $("#mnNewForm").addEventListener("submit", async e => { e.preventDefault(); const k = $("#mnNewStart").value || monthKey; await createSchedule($("#mnSchName").value.trim(), k, Number($("#mnNewMonths").value) || 1); $("#mnSchName").value = ""; });
+  $("#mnSavedList").addEventListener("click", async e => {
+    const c = e.target.closest(".mn-saved"); if (!c) return; const id = c.dataset.id; const x = savedList.find(v => v.id === id); if (!x) return;
+    if (e.target.closest("[data-open]")) await openSchedule(x);
+    else if (e.target.closest("[data-dup]")) await duplicateSchedule(id);
+    else if (e.target.closest("[data-del]")) await deleteSchedule(id);
+    else if (e.target.closest("[data-print]")) { await openSchedule(x, "sched"); printSheet(); }
+  });
+  $("#mnEditTab").addEventListener("click", e => { if (!cur) e.stopImmediatePropagation(); });
+  $("#mnSaveNow").addEventListener("click", async () => { if (!cur) return; queueSave("sched"); queueSave("roster"); clearTimeout(saveTimer); await flush(); const i = savedList.findIndex(v => v.id === cur.id); const snap = JSON.parse(JSON.stringify(cur)); if (i >= 0) savedList[i] = snap; else savedList.unshift(snap); });
+  $("#mnSaveCopy").addEventListener("click", async () => { if (!cur) return; await persistNow(); const i = savedList.findIndex(v => v.id === cur.id); if (i >= 0) savedList[i] = JSON.parse(JSON.stringify(cur)); else savedList.unshift(JSON.parse(JSON.stringify(cur))); await duplicateSchedule(cur.id); });
+  $("#mnBackList").addEventListener("click", async () => { await persistNow(); if (cur) { const i = savedList.findIndex(v => v.id === cur.id); const snap = JSON.parse(JSON.stringify(cur)); if (i >= 0) savedList[i] = snap; else savedList.unshift(snap); savedList.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0)); } showTab("saved"); });
 }
 
 /* ---------- members ---------- */
@@ -69,7 +144,8 @@ const memberById = id => roster.members.find(m => m.id === id);
 const eligible = roleId => roster.members.filter(m => (m.roles || []).includes(roleId)).sort((a, b) => a.name.localeCompare(b.name));
 function renderTasks() {
   const host = $("#mnTaskList"); if (!host) return;
-  host.innerHTML = roster.roles.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === roster.roles.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>`).join("");
+  const grp = (title, arr) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>`).join("");
+  host.innerHTML = grp("🎵 Music ministry tasks", roster.roles) + grp("✝ Friday service tasks", roster.froles) + '<button type="button" class="mn-btn" id="mnJfcm" style="margin-top:10px">↺ Use the Jesus First Friday format</button>';
 }
 function renderMembers() {
   renderTasks();
@@ -78,7 +154,7 @@ function renderMembers() {
   if (!list.length) { host.innerHTML = '<div class="mn-empty">No members yet. Add a name above, then click the tasks that person does.</div>'; return; }
   host.innerHTML = list.map(m => `<div class="mn-card" data-id="${esc(m.id)}">
     <div class="top"><input class="nm" value="${esc(m.name)}" aria-label="Name"><input class="phone" value="${esc(m.phone || "")}" placeholder="Phone" aria-label="Phone"></div>
-    <div class="mn-tasks">${roster.roles.filter(r => r.type !== "text").map(r => `<button type="button" class="mn-task" data-role="${esc(r.id)}" aria-pressed="${(m.roles || []).includes(r.id)}">${esc(r.name)}</button>`).join("")}</div>
+    ${[["Music ministry", roster.roles], ["Friday service", roster.froles]].map(([t, arr]) => `<div class="mn-tg">${t}</div><div class="mn-tasks">${arr.filter(r => r.type !== "text").map(r => `<button type="button" class="mn-task" data-role="${esc(r.id)}" aria-pressed="${(m.roles || []).includes(r.id)}">${esc(r.name)}</button>`).join("")}</div>`).join("")}
     <div class="foot"><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"}</span><button type="button" class="mn-btn danger" data-del>Remove</button></div></div>`).join("");
 }
 function wireMembers() {
@@ -89,20 +165,22 @@ function wireMembers() {
   });
   $("#mnRoleForm").addEventListener("submit", e => {
     e.preventDefault(); const name = $("#mnNewRole").value.trim(); if (!name) return;
-    if (roster.roles.some(r => r.name.toLowerCase() === name.toLowerCase())) { alert("That task already exists."); return; }
-    let id = slug(name); while (roster.roles.some(r => r.id === id)) id += "-" + uid8().slice(0, 3);
+    const fri = $("#mnNewRoleProg").value === "friday"; const arr = fri ? roster.froles : roster.roles;
+    if (arr.some(r => r.name.toLowerCase() === name.toLowerCase())) { alert("That task already exists."); return; }
+    let id = (fri ? "fri-" : "") + slug(name); while (allRoles().some(r => r.id === id)) id += "-" + uid8().slice(0, 3);
     const type = $("#mnNewRoleType").value === "text" || /^uniform$/i.test(name) ? "text" : "person";
-    roster.roles.push({ id, name, type, merge: false }); $("#mnNewRole").value = ""; renderMembers(); renderGrid(); queueSave("roster");
+    arr.push({ id, name, type, merge: false }); $("#mnNewRole").value = ""; renderMembers(); renderGrid(); queueSave("roster");
   });
   $("#mnTaskList").addEventListener("click", e => {
-    const row = e.target.closest(".mn-trow"); if (!row) return; const i = roster.roles.findIndex(r => r.id === row.dataset.r); if (i < 0) return;
-    if (e.target.closest("[data-up]") && i > 0) [roster.roles[i - 1], roster.roles[i]] = [roster.roles[i], roster.roles[i - 1]];
-    else if (e.target.closest("[data-dn]") && i < roster.roles.length - 1) [roster.roles[i + 1], roster.roles[i]] = [roster.roles[i], roster.roles[i + 1]];
-    else if (e.target.closest("[data-rmrole]")) { if (!confirm(`Delete the task "${roster.roles[i].name}"? Names already scheduled for it will no longer show.`)) return; const id = roster.roles[i].id; roster.roles.splice(i, 1); roster.members.forEach(m => m.roles = (m.roles || []).filter(x => x !== id)); }
+    if (e.target.closest("#mnJfcm")) { if (!confirm("Replace the Friday service tasks with Service Coordinator, Opening Prayer, Bible Reader, Messenger, Lord Supper, Closing Prayer, Temple Keeping, Usher, Cooking and Dishwashing?")) return; const keep = new Set(); roster.froles = fridayRoles(); roster.froles.forEach(r => keep.add(r.id)); roster.members.forEach(m => m.roles = (m.roles || []).filter(x => !x.startsWith("fri-") || keep.has(x))); renderMembers(); renderGrid(); queueSave("roster"); return; }
+    const row = e.target.closest(".mn-trow"); if (!row) return; const L = locate(row.dataset.r); if (!L) return; const { arr, i } = L;
+    if (e.target.closest("[data-up]") && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+    else if (e.target.closest("[data-dn]") && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+    else if (e.target.closest("[data-rmrole]")) { if (!confirm(`Delete the task "${arr[i].name}"? Names already scheduled for it will no longer show.`)) return; const id = arr[i].id; arr.splice(i, 1); roster.members.forEach(m => m.roles = (m.roles || []).filter(x => x !== id)); }
     else return;
     renderMembers(); renderGrid(); queueSave("roster");
   });
-  $("#mnTaskList").addEventListener("change", e => { const row = e.target.closest(".mn-trow"); const r = row && roster.roles.find(x => x.id === row.dataset.r); if (r && e.target.matches("[data-merge]")) { r.merge = e.target.checked; queueSave("roster"); } });
+  $("#mnTaskList").addEventListener("change", e => { const row = e.target.closest(".mn-trow"); const L = row && locate(row.dataset.r); const r = L && L.arr[L.i]; if (r && e.target.matches("[data-merge]")) { r.merge = e.target.checked; queueSave("roster"); } else if (r && e.target.matches("[data-hl]")) { r.hl = e.target.checked; queueSave("roster"); } });
   const host = $("#mnMemberList");
   host.addEventListener("click", e => {
     const card = e.target.closest(".mn-card"); if (!card) return; const m = memberById(card.dataset.id); if (!m) return;
@@ -137,7 +215,7 @@ function renderGrid() {
   const dayIndex = new Map(); // per date: memberId -> count of roles that day
   sched.dates.forEach(d => { const c = {}; Object.values(d.assign || {}).forEach(a => a.forEach(id => c[id] = (c[id] || 0) + 1)); dayIndex.set(d.id, c); });
   const head = `<thead><tr><th>Task</th>${sched.dates.map(d => `<th data-d="${esc(d.id)}"><div class="mn-dh"><input type="date" value="${esc(d.date)}" aria-label="Date"><input type="text" value="${esc(d.label || "")}" placeholder="Service (e.g. 9 AM)" aria-label="Service label"><button type="button" class="x" data-rm>Remove date</button></div></th>`).join("")}</tr></thead>`;
-  const body = roster.roles.map(r => r.type === "text" ? `<tr data-r="${esc(r.id)}" class="txt"><th scope="row">${esc(r.name)}</th>${sched.dates.map(d => `<td data-d="${esc(d.id)}"><input class="mn-txt" type="text" value="${esc(((d.text || {})[r.id]) || "")}" aria-label="${esc(r.name)}"></td>`).join("")}</tr>` : `<tr data-r="${esc(r.id)}"><th scope="row">${esc(r.name)}</th>${sched.dates.map(d => {
+  const body = curRoles().map(r => r.type === "text" ? `<tr data-r="${esc(r.id)}" class="txt"><th scope="row">${esc(r.name)}<button type="button" class="mn-same" data-same title="Copy the first filled box to every date">⇉ same for all dates</button></th>${sched.dates.map(d => `<td data-d="${esc(d.id)}"><input class="mn-txt" type="text" value="${esc(((d.text || {})[r.id]) || "")}" aria-label="${esc(r.name)}"></td>`).join("")}</tr>` : `<tr data-r="${esc(r.id)}"${r.hl ? ' class="hl"' : ""}><th scope="row">${esc(r.name)}</th>${sched.dates.map(d => {
     const ids = ((d.assign || {})[r.id] || []).filter(memberById);
     const opts = eligible(r.id).filter(m => !ids.includes(m.id));
     const counts = dayIndex.get(d.id) || {};
@@ -150,7 +228,7 @@ function wireGrid() {
   g.addEventListener("change", e => {
     const th = e.target.closest("th[data-d]"), td = e.target.closest("td[data-d]");
     if (th) { const d = sched.dates.find(x => x.id === th.dataset.d); if (!d) return;
-      if (e.target.type === "date") { if (!e.target.value) return; d.date = e.target.value; if (d.date.slice(0, 7) !== monthKey) { /* keep on this month's sheet; allowed */ } }
+      if (e.target.type === "date") { if (!e.target.value) return; d.date = e.target.value; }
       else d.label = e.target.value.trim();
       renderGrid(); queueSave("sched"); return; }
     if (td && e.target.classList.contains("mn-txt")) { const d = sched.dates.find(x => x.id === td.dataset.d); const rid = e.target.closest("tr").dataset.r; d.text = d.text || {}; d.text[rid] = e.target.value.trim(); queueSave("sched"); return; }
@@ -162,6 +240,7 @@ function wireGrid() {
   g.addEventListener("click", e => {
     const th = e.target.closest("th[data-d]");
     if (th && e.target.closest("[data-rm]")) { if (!confirm("Remove this date and its names from the schedule?")) return; sched.dates = sched.dates.filter(x => x.id !== th.dataset.d); renderGrid(); queueSave("sched"); return; }
+    const sm = e.target.closest("[data-same]"); if (sm) { const rid = sm.closest("tr").dataset.r; const src = sched.dates.map(d => (d.text || {})[rid]).find(Boolean); if (src) { sched.dates.forEach(d => { d.text = d.text || {}; d.text[rid] = src; }); renderGrid(); queueSave("sched"); } return; }
     const x = e.target.closest("[data-x]"); if (x) { const td = x.closest("td"); const d = sched.dates.find(v => v.id === td.dataset.d); const rid = x.closest("tr").dataset.r; d.assign[rid] = (d.assign[rid] || []).filter(i => i !== x.dataset.x); renderGrid(); queueSave("sched"); }
   });
   $("#mnAddDate").addEventListener("click", () => {
@@ -171,16 +250,17 @@ function wireGrid() {
   });
   $("#mnClear").addEventListener("click", () => { if (!confirm("Clear all names for this month? Dates stay.")) return; sched.dates.forEach(d => { d.assign = {}; d.text = {}; }); renderGrid(); queueSave("sched"); });
   $("#mnAuto").addEventListener("click", autoFill);
-  $("#mnPrev").addEventListener("click", () => shiftMonth(-1));
-  $("#mnNext").addEventListener("click", () => shiftMonth(1));
-  $("#mnMonth").addEventListener("change", e => { if (/^\d{4}-\d{2}$/.test(e.target.value)) goMonth(e.target.value); });
-  [["#mnChurch", "church"], ["#mnTitle", "title"], ["#mnCoord", "coord"], ["#mnNote", "note"]].forEach(([sel, k]) => $(sel).addEventListener("change", e => { roster[k] = e.target.value.trim(); queueSave("roster"); }));
-  $("#mnSpan").addEventListener("change", e => { roster.span = Number(e.target.value) || 1; queueSave("roster"); });
-  $("#mnPlain").addEventListener("change", e => { roster.plain = e.target.checked; queueSave("roster"); });
+  $("#mnAddMonthBtn").addEventListener("click", () => { const k = $("#mnAddMonth").value; if (!/^\d{4}-\d{2}$/.test(k)) { alert("Choose a month first."); return; } const have = new Set(sched.dates.map(d => d.date)); mkDates(k, 1).forEach(d => { if (!have.has(d.date)) sched.dates.push(d); }); renderGrid(); queueSave("sched"); });
+  $("#mnName").addEventListener("change", e => { cur.name = e.target.value.trim() || "Untitled schedule"; queueSave("sched"); });
+  [["#mnTitle", "title"], ["#mnVerse", "verse"], ["#mnCoord", "coord"], ["#mnNote", "note"]].forEach(([sel, k]) => $(sel).addEventListener("change", e => { cur[k] = e.target.value.trim(); queueSave("sched"); }));
+  $("#mnPlain").addEventListener("change", e => { cur.plain = e.target.checked; queueSave("sched"); });
+  $("#mnLogo").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const img = new Image(); const url = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 260 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); roster.logo = c.toDataURL("image/png"); URL.revokeObjectURL(url); $("#mnLogoState").textContent = "Logo added"; queueSave("roster"); };
+    img.onerror = () => { URL.revokeObjectURL(url); alert("That picture could not be read."); }; img.src = url; });
+  $("#mnLogoClear").addEventListener("click", () => { roster.logo = ""; $("#mnLogoState").textContent = "No logo"; queueSave("roster"); });
+  $("#mnChurch").addEventListener("change", e => { roster.church = e.target.value.trim(); queueSave("roster"); });
   $("#mnPrint").addEventListener("click", printSheet);
 }
-async function goMonth(key) { clearTimeout(saveTimer); if (queueSave.dirty && queueSave.dirty.size) await flush(); await loadMonth(key); }
-function shiftMonth(n) { const [y, m] = monthKey.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); goMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }
 function autoFill() {
   if (!roster.members.length) { alert("Add members and tick their tasks first (Members & tasks tab)."); return; }
   const load = {}; roster.members.forEach(m => load[m.id] = 0);
@@ -189,7 +269,7 @@ function autoFill() {
   sched.dates.forEach(d => {
     d.assign = d.assign || {};
     const busy = new Set(); Object.values(d.assign).forEach(a => a.forEach(id => busy.add(id)));
-    roster.roles.filter(r => r.type !== "text").forEach(r => {
+    curRoles().filter(r => r.type !== "text").forEach(r => {
       if ((d.assign[r.id] || []).filter(memberById).length) return;
       let pool = eligible(r.id).filter(m => !busy.has(m.id)).sort((a, b) => load[a.id] - load[b.id] || a.name.localeCompare(b.name));
       if (!pool.length) pool = eligible(r.id).sort((a, b) => load[a.id] - load[b.id] || a.name.localeCompare(b.name)); // nobody free: allow double duty (shown in yellow)
@@ -202,60 +282,73 @@ function autoFill() {
 }
 
 /* ---------- print (one page) ---------- */
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = iso => { const [y, m, d] = iso.split("-").map(Number); return `${d}-${MON[m - 1]}`; };
-async function datesForPrint() {
-  const out = []; const [y0, m0] = monthKey.split("-").map(Number); const n = Math.max(1, Math.min(3, roster.span || 1));
-  for (let i = 0; i < n; i++) {
-    const dt = new Date(y0, m0 - 1 + i, 1); const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
-    if (key === monthKey) { out.push(...sched.dates); continue; }
-    let dates = null;
-    try { const s = await getDoc(schedRef(key)); if (s.exists() && Array.isArray(s.data().dates)) dates = s.data().dates; } catch (_) {}
-    out.push(...(dates || sundays(key).map(d => ({ id: uid8(), date: d, label: "", assign: {}, text: {} }))));
-  }
-  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-}
 async function printSheet() {
   sortDates();
-  const dates = await datesForPrint();
+  if (!cur) return; const dates = sched.dates.slice();
   const first = dates[0] ? dates[0].date : monthKey + "-01", last = dates.length ? dates[dates.length - 1].date : first;
   const mlabel = iso => { const [y, m] = iso.split("-").map(Number); return `${MON[m - 1].toUpperCase()} ${y}`; };
   const range = first.slice(0, 7) === last.slice(0, 7) ? mlabel(first) : `${mlabel(first)} – ${mlabel(last)}`;
-  const cols = Math.max(1, dates.length), rows = roster.roles.length;
+  const cols = Math.max(1, dates.length), rows = curRoles().length;
   const people = (d, r) => ((d.assign || {})[r.id] || []).map(id => memberById(id)).filter(Boolean).map(x => x.name);
   const textOf = (d, r) => r.type === "text" ? [((d.text || {})[r.id]) || ""].filter(Boolean) : people(d, r);
   // size text to what fits on a single landscape page
-  const lines = roster.roles.map(r => Math.max(1, ...dates.map(d => textOf(d, r).length)));
+  const lines = curRoles().map(r => Math.max(1, ...dates.map(d => textOf(d, r).length)));
   const totalLines = lines.reduce((a, b) => a + b, 0) + 2.5;
   const pf = Math.max(6.5, Math.min(12, Math.min(150 / (totalLines * 1.55) * 2.83 * 0.75, 13.5 - cols * 0.45)));
-  const bodyRows = roster.roles.map((r, ri) => {
+  const bodyRows = curRoles().map((r, ri) => {
     let tds = "", i = 0;
     while (i < dates.length) {
       const v = textOf(dates[i], r).join("|"); let j = i + 1;
       if (r.merge && v) while (j < dates.length && textOf(dates[j], r).join("|") === v) j++;
       tds += `<td${j - i > 1 ? ` colspan="${j - i}"` : ""}>${textOf(dates[i], r).map(esc).join("<br>")}</td>`; i = j;
     }
-    return `<tr class="${r.type === "text" ? "txt" : ""}"><th>${esc(r.name)}</th>${tds}</tr>`;
+    return `<tr class="${r.type === "text" ? "txt" : ""}${r.hl ? " hl" : ""}"><th>${esc(r.name)}</th>${tds}</tr>`;
   }).join("");
   const sheet = $("#mnPrintSheet");
-  sheet.className = roster.plain ? "plain" : "";
-  sheet.innerHTML = `<div class="banner"><h2>${esc(roster.church || "Ministry Schedule")}</h2>${roster.title ? `<div class="sub">${esc(roster.title)}</div>` : ""}</div>
-   <table style="--pf:${pf.toFixed(2)}pt"><colgroup><col style="width:36mm">${dates.map(() => "<col>").join("")}</colgroup>
-   <thead><tr><th class="rng">${esc(range)}</th>${dates.map(d => `<th>${esc(shortDate(d.date))}${d.label ? `<small>${esc(d.label)}</small>` : ""}</th>`).join("")}</tr></thead>
+  sheet.className = (cur.plain ? "plain " : "") + (cur.kind === "friday" ? "fri" : "");
+  const fri = cur.kind === "friday";
+  const logoSrc = roster.logo || "images/jfcm-logo.png";
+  const logoImg = `<img class="logo" src="${logoSrc}" alt="">`;
+  const banner = fri
+    ? `<div class="banner fb">${logoImg}<div class="fbt"><h2>${esc(roster.church || "Church name")}</h2><div class="sub">${esc(cur.title || "Service Schedule")}</div>${cur.verse ? `<div class="verse">${esc(cur.verse)}</div>` : ""}</div></div>`
+    : `<div class="banner mb">${logoImg}<div class="fbt"><h2>${esc(roster.church || "Ministry Schedule")}</h2>${cur.title ? `<div class="sub">${esc(cur.title)}</div>` : ""}</div></div>`;
+  sheet.innerHTML = `${banner}
+   <table style="--pf:${pf.toFixed(2)}pt"><colgroup><col style="width:${fri ? 40 : 36}mm">${dates.map(() => "<col>").join("")}</colgroup>
+   <thead><tr><th class="rng">${fri ? "Part of the service" : esc(range)}</th>${dates.map(d => `<th>${esc(shortDate(d.date))}${d.label ? `<small>${esc(d.label)}</small>` : ""}</th>`).join("")}</tr></thead>
    <tbody>${bodyRows}</tbody></table>
-   ${roster.note || roster.coord ? `<div class="foot">${roster.note ? `<div class="note">${esc(roster.note)}</div>` : ""}${roster.coord ? `<div class="coord">${esc(roster.coord)}</div>` : ""}</div>` : ""}`;
+   ${cur.note || cur.coord ? `<div class="foot">${cur.note ? `<div class="note">${esc(cur.note)}</div>` : ""}${cur.coord ? `<div class="coord">${esc(cur.coord)}</div>` : ""}</div>` : ""}`;
   sheet.setAttribute("aria-hidden", "false");
+  await Promise.all($$("img", sheet).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  await Promise.all($$("img", sheet).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   setTimeout(() => window.print(), 80);
+}
+
+/* ---------- by member: where is each person involved ---------- */
+function memberAssignments(id) {
+  const rows = []; const rolesById = {}; allRoles().forEach(r => rolesById[r.id] = r.name);
+  const all = savedList.slice(); if (cur && !all.some(x => x.id === cur.id)) all.push(cur);
+  all.forEach(sc => (sc.id === (cur && cur.id) ? cur : sc).dates.forEach(d => Object.entries(d.assign || {}).forEach(([rid, ids]) => { if ((ids || []).includes(id)) rows.push({ date: d.date, label: d.label || "", sched: sc.name || "Schedule", kind: sc.kind || "music", task: rolesById[rid] || "Task" }); })));
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.task.localeCompare(b.task));
+}
+const longDate = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }); };
+function renderByMember() {
+  const sel = $("#mnWho"); const keep = sel.value;
+  sel.innerHTML = '<option value="">— choose a member —</option>' + roster.members.slice().sort((a, b) => a.name.localeCompare(b.name)).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+  sel.value = keep; const out = $("#mnWhoOut");
+  if (!sel.value) { out.innerHTML = '<div class="mn-empty">Choose a member to see only the dates and tasks where that person is involved — across all saved Music and Friday schedules.</div>'; return; }
+  const m = memberById(sel.value); const rows = memberAssignments(sel.value); const today = fmtISO(new Date());
+  const up = rows.filter(r => r.date >= today), past = rows.filter(r => r.date < today);
+  const tbl = list => `<table class="mn-who"><thead><tr><th>Date</th><th>Schedule</th><th>Task</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><span class="k ${r.kind}">${r.kind === "friday" ? "Friday" : "Music"}</span> ${esc(r.sched)}</td><td><b>${esc(r.task)}</b></td></tr>`).join("")}</tbody></table>`;
+  out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked · ${up.length} upcoming</span><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
+    (up.length ? `<h4 class="mn-gh">Upcoming</h4>${tbl(up)}` : '<div class="mn-empty">Not scheduled on any upcoming date.</div>') + (past.length ? `<h4 class="mn-gh">Earlier</h4>${tbl(past)}` : "");
+  $("#mnWhoPrint").onclick = () => { const sh = $("#mnPrintSheet"); sh.className = "who"; sh.innerHTML = `<div class="banner"><h2>${esc(m.name)}</h2><div class="sub">${esc(roster.church || "Schedule")} — my assignments</div></div>${tbl(up.length ? up : rows)}`; setTimeout(() => window.print(), 80); };
 }
 
 /* ---------- boot ---------- */
 function isAdminProfile(email, p) { return ADMIN_EMAILS.has(String(email || "").trim().toLowerCase()) || p?.role === "admin" || p?.isAdmin === true || p?.admin === true; }
 function wireTabs() {
-  $$(".mn-tabs button").forEach(b => b.addEventListener("click", () => {
-    $$(".mn-tabs button").forEach(x => x.classList.toggle("on", x === b));
-    $("#mnSched").classList.toggle("on", b.dataset.tab === "sched"); $("#mnMembers").classList.toggle("on", b.dataset.tab === "members");
-    if (b.dataset.tab === "sched") renderGrid(); else renderMembers();
-  }));
+  $$(".mn-tabs button").forEach(b => b.addEventListener("click", () => { if (b.disabled) return; showTab(b.dataset.tab); }));
 }
 onAuthStateChanged(auth, async u => {
   const gate = $("#mnGate");
@@ -265,10 +358,10 @@ onAuthStateChanged(auth, async u => {
   try { const s = await getDoc(doc(db, "users", u.uid)); profile = s.exists() ? s.data() : null; } catch (_) {}
   if (!isAdminProfile(u.email, profile)) { gate.innerHTML = "The Ministry Schedule is available to administrators only. <br><br><a href='index.html'>← Back to Dashboard</a>"; return; }
   await loadRoster();
-  $("#mnChurch").value = roster.church; $("#mnTitle").value = roster.title; $("#mnCoord").value = roster.coord; $("#mnNote").value = roster.note; $("#mnSpan").value = String(roster.span); $("#mnPlain").checked = roster.plain;
+  $("#mnChurch").value = roster.church;
   gate.hidden = true; $("#mnApp").hidden = false;
-  wireTabs(); wireMembers(); wireGrid(); renderMembers();
-  const now = new Date();
-  await loadMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  $("#mnNewStart").value = monthKey; $("#mnAddMonth").value = monthKey;
+  $("#mnWho").addEventListener("change", renderByMember); wireTabs(); wireMembers(); wireGrid(); wireSaved(); renderMembers();
+  await loadSaved(); showTab("saved");
   window.addEventListener("beforeunload", () => { if (queueSave.dirty && queueSave.dirty.size) flush(); });
 });

@@ -19,35 +19,57 @@
   <div id="mnGate" class="mn-gate">Checking your permissions…</div>
   <div id="mnApp" hidden>
     <nav class="mn-tabs" role="tablist">
-      <button type="button" role="tab" class="on" data-tab="sched">📅 Monthly schedule</button>
+      <button type="button" role="tab" class="on" data-tab="saved">📁 Saved schedules</button>
+      <button type="button" role="tab" id="mnEditTab" data-tab="sched" disabled>📅 Edit schedule</button>
       <button type="button" role="tab" data-tab="members">👥 Members &amp; tasks</button>
+      <button type="button" role="tab" data-tab="who">👤 By member</button>
     </nav>
 
-    <section id="mnSched" class="mn-pane on">
+    <section id="mnSaved" class="mn-pane on">
+      <div class="mn-kind" role="tablist" aria-label="Schedule type"><button type="button" data-kind="music" class="on">🎵 Music ministry <i>0</i></button><button type="button" data-kind="friday">✝ Friday service <i>0</i></button></div>
+      <form id="mnNewForm" class="mn-bar">
+        <label class="mn-field">New schedule name<input id="mnSchName" placeholder="Music Ministry Schedule 2026-2027"></label>
+        <label class="mn-field">Starting month<input type="month" id="mnNewStart"></label>
+        <label class="mn-field">How many months<select id="mnNewMonths"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option></select></label>
+        <button class="mn-btn primary" type="submit">＋ Create schedule</button>
+      </form>
+      <p class="mn-hint">Every schedule is saved automatically. Open one to edit it, duplicate it to start next month's from this one, or print it.</p>
+      <div id="mnSavedList" class="mn-savedlist"></div>
+    </section>
+
+    <section id="mnSched" class="mn-pane">
       <div class="mn-bar">
-        <div class="mn-month">
-          <button type="button" class="mn-btn" id="mnPrev" aria-label="Previous month">◀</button>
-          <input type="month" id="mnMonth" aria-label="Month">
-          <button type="button" class="mn-btn" id="mnNext" aria-label="Next month">▶</button>
-        </div>
+        <button type="button" class="mn-btn" id="mnBackList">← Saved schedules</button>
+        <label class="mn-field">Schedule name<input id="mnName" placeholder="Name used in the saved list"></label>
         <label class="mn-field">Church name<input id="mnChurch" placeholder="Printed in the green banner"></label>
         <label class="mn-field">Schedule title<input id="mnTitle" placeholder="Music Ministry Schedule 2026-2027"></label>
         <div class="mn-spacer"></div>
-        <button type="button" class="mn-btn" id="mnAddDate">＋ Add date</button>
+        <button type="button" class="mn-btn primary" id="mnSaveNow">💾 Save</button>
+        <button type="button" class="mn-btn" id="mnSaveCopy" title="Save a copy under a new name">⧉ Save as copy</button>
+        <button type="button" class="mn-btn primary" id="mnPrint">🖨 Print (1 page)</button>
+      </div>
+      <div class="mn-bar mn-bar2">
+        <label class="mn-field"><span id="mnAddMonthLabel">Add the Sundays of a month</span><span class="mn-inline"><input type="month" id="mnAddMonth"><button type="button" class="mn-btn" id="mnAddMonthBtn">＋ Add month</button></span></label>
+        <button type="button" class="mn-btn" id="mnAddDate">＋ Add one date</button>
         <button type="button" class="mn-btn" id="mnAuto" title="Fill empty boxes with members who do that task, rotating fairly">✨ Auto-fill empty</button>
         <button type="button" class="mn-btn" id="mnClear">Clear names</button>
-        <button type="button" class="mn-btn primary" id="mnPrint">🖨 Print (1 page)</button>
       </div>
       <p class="mn-hint">Pick a name in each box. Only members ticked for that task appear in the list. A yellow name means the person is already scheduled for another task on the same date.</p>
       <details class="mn-details"><summary>Print details</summary>
         <div class="mn-detail-grid">
-          <label class="mn-field">Months on one page<select id="mnSpan"><option value="1">This month only</option><option value="2">This + next month</option><option value="3">This + next 2 months</option></select></label>
           <label class="mn-field">Coordinators line<input id="mnCoord" placeholder="Music Coordinator: … | Asst. Music Coordinator: …"></label>
+          <label class="mn-field wide">Verse / motto line (printed under the title)<input id="mnVerse" placeholder='e.g. Matthew 6:33 : But seek ye first his kingdom, and his righteousness...'></label>
+          <div class="mn-field">Church logo (Friday sheet)<span class="mn-inline"><input type="file" id="mnLogo" accept="image/*"><button type="button" class="mn-btn" id="mnLogoClear">Remove</button></span><small id="mnLogoState" style="font-weight:400"></small></div>
           <label class="mn-field wide">Footer note<input id="mnNote" placeholder="e.g. Line-up to be submitted 1-2 months before the practice."></label>
           <label class="mn-check"><input type="checkbox" id="mnPlain"> Black &amp; white print (no colours)</label>
         </div>
       </details>
       <div class="mn-gridwrap"><table id="mnGrid" class="mn-grid"></table></div>
+    </section>
+
+    <section id="mnWhoPane" class="mn-pane">
+      <div class="mn-bar"><label class="mn-field">Show only the tasks of<select id="mnWho"></select></label></div>
+      <div id="mnWhoOut"></div>
     </section>
 
     <section id="mnMembers" class="mn-pane">
@@ -61,6 +83,7 @@
         <form id="mnRoleForm" class="mn-addform">
           <input id="mnNewRole" list="mnRoleSuggest" placeholder="Add another task…" autocomplete="off">
           <datalist id="mnRoleSuggest"><option value="Uniform"><option value="Call to Worship"><option value="Intercessory Prayer"><option value="Exhorter"><option value="Technical"><option value="Welcome"><option value="WL Breaking"><option value="Preacher"></datalist>
+          <select id="mnNewRoleProg" aria-label="Which schedule"><option value="music">Music ministry</option><option value="friday">Friday service</option></select>
           <select id="mnNewRoleType" aria-label="Task type"><option value="person">Pick people</option><option value="text">Type text (e.g. uniform)</option></select>
           <button class="mn-btn" type="submit">＋ Task</button>
         </form>
