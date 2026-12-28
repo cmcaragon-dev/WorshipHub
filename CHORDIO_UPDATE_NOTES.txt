@@ -170,3 +170,9 @@ CHORDIO v3.25 - Animated PowerPoint export
 CHORDIO v3.26 - Share (text / image) and full-service PowerPoint
 - Share button on the schedule and on By member: tick the dates, choose Text or Image, then Share (phone share sheet -> Messenger / WhatsApp groups etc.), Copy text, or Download image.
 - PowerPoint export now: title page (Jesus First Christian Ministries - Sector 7), Testimony, Service Announcement, the date slides with members, BS Groups (editable text, edited and saved in the export dialog), Prayer Meeting Announcement, Additional Announcement, Tithes and Offering, Closing Prayer - all with the same design and animation.
+
+CHORDIO v3.27 - PowerPoint preview and editor
+- Export PowerPoint now opens a step: choose dates (+ prayer meeting date and Online / Face to face, + "Type the B.S. Groups"), then "Preview & edit": filmstrip + large slide where any text can be clicked and edited; move/remove slides; change or remove each slide picture; edit the B.S. Groups rows; then Create PowerPoint.
+- First page shows the church name (Church name field; default Jesus First Christian Ministries - Sector 7).
+- Picture backgrounds (built-in art, or your own photo) for Testimony, Service Announcement, Prayer Meeting, Additional Announcement, Tithes and Offering, Closing Prayer.
+- Prayer Meeting slide shows the date and "MONDAY · ONLINE / FACE TO FACE" below the title.
