@@ -7,7 +7,7 @@
  *  - Bump VERSION on every release. The old caches are deleted and the open pages are told to reload.
  *  - Installing never fails because one file is missing; each file is stored on its own.
  */
-const VERSION = 'v29';
+const VERSION = 'v31';
 const CACHE = 'chordio-shell-' + VERSION;
 const RUNTIME = 'chordio-runtime-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -54,6 +54,7 @@ const SHELL = [
   "./js/chordio-ms-ew.js",
   "./js/chordio-pptx.js",
   "./js/vendor/jszip.min.js",
+  "./js/vendor/pptxgen.bundle.js",
   "./js/chordio-ms-extras.js",
   "./js/chordio-print.js",
   "./js/chordio-save-status.js",

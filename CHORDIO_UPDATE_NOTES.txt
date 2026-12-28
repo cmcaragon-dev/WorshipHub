@@ -159,3 +159,10 @@ CHORDIO v3.23 - Create your own sequence per task
 - Members & tasks > each task > "Create sequence" / "Edit sequence": add people one by one, reorder (up/down), remove, then "Save sequence". Saved sequences are shown under the task and can be edited or deleted.
 - The schedule uses the saved sequence: pick the first person and the next dates fill with the next person in your sequence, then repeat.
 - By member: Schedule column removed (Date and Task only).
+
+CHORDIO v3.24 - Friday service: Export PowerPoint
+- In a Friday schedule, "Export PowerPoint" lets you tick the Fridays to include and creates a .pptx: a title slide, then one slide per chosen date listing every task and the people assigned (church logo, highlighted Messenger row).
+- Library: js/vendor/pptxgen.bundle.js (PptxGenJS, works offline once cached).
+
+CHORDIO v3.25 - Animated PowerPoint export
+- Exported Friday PowerPoint now has slide transitions (fade on the title slide, push on date slides) and automatic fade-in animations: each task and its people appear one after another without clicking.

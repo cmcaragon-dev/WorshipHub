@@ -154,3 +154,10 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-s
 .mn-seq select{padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 .mn-seq .pri{background:#0f766e;color:#fff;border-color:#0f766e}
 .mn-seqsum{margin:-2px 0 8px 18px;font-size:12.5px;color:#0f766e;font-weight:600}.mn-seqsum small{color:#94a3b8;font-weight:400}
+
+.mn-dlg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:9999;padding:16px}
+.mn-dlg .box{background:#fff;border-radius:16px;padding:22px;max-width:460px;width:100%;max-height:86vh;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mn-dlg h3{margin:0}.mn-dlg p{margin:0;color:#64748b;font-size:13px}
+.mn-dlg .lst{overflow:auto;display:grid;gap:2px;border:1px solid #e2e8f0;border-radius:10px;padding:6px}.mn-dlg .lst label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}.mn-dlg .lst label:hover{background:#f1f5f9}.mn-dlg small{color:#64748b}
+.mn-dlg .ops,.mn-dlg .act{display:flex;gap:8px}.mn-dlg .act{justify-content:flex-end}
+@media print{.mn-dlg{display:none!important}}
