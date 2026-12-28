@@ -100,7 +100,7 @@ async function openSchedule(obj, tab) {
   await persistNow();
   cur = JSON.parse(JSON.stringify(obj)); cur.dates = cur.dates || []; cur.dates.forEach(d => { d.assign = d.assign || {}; d.text = d.text || {}; if (!d.id) d.id = uid8(); });
   sched = cur;
-  $("#mnName").value = cur.name || ""; $("#mnTitle").value = cur.title || ""; $("#mnVerse").value = cur.verse || ""; $("#mnLogoState").textContent = roster.logo ? "Logo added" : "No logo"; $("#mnCoord").value = cur.coord || ""; $("#mnNote").value = cur.note || ""; $("#mnPlain").checked = cur.plain === true;
+  $("#mnName").value = cur.name || ""; $("#mnTitle").value = cur.title || ""; $("#mnVerse").value = cur.verse || ""; $("#mnLogoState").textContent = roster.logo ? "Logo added" : "No logo"; $("#mnCoord").value = cur.coord || ""; $("#mnNote").value = cur.note || ""; $("#mnPlain").checked = cur.plain === true; $("#mnAutoSeq").checked = cur.autoSeq !== false;
   cur.kind = cur.kind || "music";
   $("#mnEditTab").disabled = false; $("#mnAddMonthLabel").textContent = cur.kind === "friday" ? "Add the Fridays of a month" : "Add the Sundays of a month";
   showTab(tab || "sched");
@@ -141,10 +141,36 @@ function wireSaved() {
 
 /* ---------- members ---------- */
 const memberById = id => roster.members.find(m => m.id === id);
+/* rotation sequence: the order people take turns on a task */
+const roleById = id => { const L = locate(id); return L ? L.arr[L.i] : null; };
+function seqOf(roleId) {
+  const el = eligible(roleId); const r = roleById(roleId); const order = (r && r.order) || [];
+  const first = order.map(id => el.find(m => m.id === id)).filter(Boolean);
+  return first.concat(el.filter(m => !first.includes(m)));
+}
+function propagate(d0, rid) { // fill the dates after d0 with the next people in the sequence
+  const seq = seqOf(rid); if (seq.length < 2) return 0; sortDates();
+  const start = sched.dates.findIndex(x => x.id === d0.id); if (start < 0) return 0;
+  let prev = ((d0.assign || {})[rid] || []).filter(memberById)[0]; if (!prev) return 0; let n = 0;
+  for (let j = start + 1; j < sched.dates.length; j++) {
+    const d = sched.dates[j]; d.assign = d.assign || {}; d.auto = d.auto || {};
+    const have = (d.assign[rid] || []).filter(memberById);
+    if (have.length && d.auto[rid] !== true) { prev = have[0]; continue; } // typed by hand: keep it, continue from it
+    const idx = seq.findIndex(m => m.id === prev); const next = seq[(idx + 1) % seq.length]; if (!next) break;
+    d.assign[rid] = [next.id]; d.auto[rid] = true; prev = next.id; n++;
+  }
+  return n;
+}
 const eligible = roleId => roster.members.filter(m => (m.roles || []).includes(roleId)).sort((a, b) => a.name.localeCompare(b.name));
+let seqOpen = "";
+function seqEditor(r) {
+  const seq = seqOf(r.id);
+  if (!seq.length) return '<div class="mn-seq"><em>Nobody is ticked for this task yet. Tick it on the members first (Members tab).</em></div>';
+  return `<div class="mn-seq" data-seqfor="${esc(r.id)}"><div class="t">Rotation order — the schedule picks the next person in this order.</div>${seq.map((m, i) => `<div class="si" data-m="${esc(m.id)}"><span class="n">${i + 1}</span><span class="nm">${esc(m.name)}</span><button type="button" class="mn-btn" data-sup ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-sdn ${i === seq.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button></div>`).join("")}<button type="button" class="mn-btn" data-sreset>A–Z</button></div>`;
+}
 function renderTasks() {
   const host = $("#mnTaskList"); if (!host) return;
-  const grp = (title, arr) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>`).join("");
+  const grp = (title, arr) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn" data-seq aria-label="Edit sequence">${r.type === "text" ? "" : "⇅ Sequence"}</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>${seqOpen === r.id && r.type !== "text" ? seqEditor(r) : ""}`).join("");
   host.innerHTML = grp("🎵 Music ministry tasks", roster.roles) + grp("✝ Friday service tasks", roster.froles) + '<button type="button" class="mn-btn" id="mnJfcm" style="margin-top:10px">↺ Use the Jesus First Friday format</button>';
 }
 function renderMembers() {
@@ -172,6 +198,11 @@ function wireMembers() {
     arr.push({ id, name, type, merge: false }); $("#mnNewRole").value = ""; renderMembers(); renderGrid(); queueSave("roster");
   });
   $("#mnTaskList").addEventListener("click", e => {
+    const sq = e.target.closest(".mn-seq");
+    if (sq) { const r = roleById(sq.dataset.seqfor); if (!r) return; const seq = seqOf(r.id).map(m => m.id); const row = e.target.closest(".si"); const i = row ? seq.indexOf(row.dataset.m) : -1;
+      if (e.target.closest("[data-sup]") && i > 0) [seq[i - 1], seq[i]] = [seq[i], seq[i - 1]]; else if (e.target.closest("[data-sdn]") && i >= 0 && i < seq.length - 1) [seq[i + 1], seq[i]] = [seq[i], seq[i + 1]]; else if (e.target.closest("[data-sreset]")) seq.sort((a, b) => memberById(a).name.localeCompare(memberById(b).name)); else return;
+      r.order = seq; renderTasks(); queueSave("roster"); return; }
+    const sb = e.target.closest("[data-seq]"); if (sb) { const id = sb.closest(".mn-trow").dataset.r; seqOpen = seqOpen === id ? "" : id; renderTasks(); return; }
     if (e.target.closest("#mnJfcm")) { if (!confirm("Replace the Friday service tasks with Service Coordinator, Opening Prayer, Bible Reader, Messenger, Lord Supper, Closing Prayer, Temple Keeping, Usher, Cooking and Dishwashing?")) return; const keep = new Set(); roster.froles = fridayRoles(); roster.froles.forEach(r => keep.add(r.id)); roster.members.forEach(m => m.roles = (m.roles || []).filter(x => !x.startsWith("fri-") || keep.has(x))); renderMembers(); renderGrid(); queueSave("roster"); return; }
     const row = e.target.closest(".mn-trow"); if (!row) return; const L = locate(row.dataset.r); if (!L) return; const { arr, i } = L;
     if (e.target.closest("[data-up]") && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
@@ -215,11 +246,11 @@ function renderGrid() {
   const dayIndex = new Map(); // per date: memberId -> count of roles that day
   sched.dates.forEach(d => { const c = {}; Object.values(d.assign || {}).forEach(a => a.forEach(id => c[id] = (c[id] || 0) + 1)); dayIndex.set(d.id, c); });
   const head = `<thead><tr><th>Task</th>${sched.dates.map(d => `<th data-d="${esc(d.id)}"><div class="mn-dh"><input type="date" value="${esc(d.date)}" aria-label="Date"><input type="text" value="${esc(d.label || "")}" placeholder="Service (e.g. 9 AM)" aria-label="Service label"><button type="button" class="x" data-rm>Remove date</button></div></th>`).join("")}</tr></thead>`;
-  const body = curRoles().map(r => r.type === "text" ? `<tr data-r="${esc(r.id)}" class="txt"><th scope="row">${esc(r.name)}<button type="button" class="mn-same" data-same title="Copy the first filled box to every date">⇉ same for all dates</button></th>${sched.dates.map(d => `<td data-d="${esc(d.id)}"><input class="mn-txt" type="text" value="${esc(((d.text || {})[r.id]) || "")}" aria-label="${esc(r.name)}"></td>`).join("")}</tr>` : `<tr data-r="${esc(r.id)}"${r.hl ? ' class="hl"' : ""}><th scope="row">${esc(r.name)}</th>${sched.dates.map(d => {
+  const body = curRoles().map(r => r.type === "text" ? `<tr data-r="${esc(r.id)}" class="txt"><th scope="row">${esc(r.name)}<button type="button" class="mn-same" data-same title="Copy the first filled box to every date">⇉ same for all dates</button></th>${sched.dates.map(d => `<td data-d="${esc(d.id)}"><input class="mn-txt" type="text" value="${esc(((d.text || {})[r.id]) || "")}" aria-label="${esc(r.name)}"></td>`).join("")}</tr>` : `<tr data-r="${esc(r.id)}"${r.hl ? ' class="hl"' : ""}><th scope="row">${esc(r.name)}${seqOf(r.id).length > 1 ? '<button type="button" class="mn-same" data-fillrow title="Continue the rotation along this row from the first filled date">↻ fill row in sequence</button>' : ""}</th>${sched.dates.map(d => {
     const ids = ((d.assign || {})[r.id] || []).filter(memberById);
-    const opts = eligible(r.id).filter(m => !ids.includes(m.id));
+    const seqAll = seqOf(r.id); const opts = seqAll.filter(m => !ids.includes(m.id));
     const counts = dayIndex.get(d.id) || {};
-    return `<td data-d="${esc(d.id)}"><div class="mn-cell">${ids.map(id => `<span class="mn-chip${counts[id] > 1 ? " warn" : ""}" title="${counts[id] > 1 ? "Also scheduled for another task on this date" : ""}">${esc(memberById(id).name)}<button type="button" data-x="${esc(id)}" aria-label="Remove ${esc(memberById(id).name)}">✕</button></span>`).join("")}${opts.length ? `<select aria-label="Add person to ${esc(r.name)}"><option value="">${ids.length ? "＋ add another" : "— choose —"}</option>${opts.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</select>` : (ids.length ? "" : '<span style="color:#94a3b8;font-size:12px">no one assigned this task</span>')}</div></td>`;
+    return `<td data-d="${esc(d.id)}"><div class="mn-cell">${ids.map(id => `<span class="mn-chip${counts[id] > 1 ? " warn" : ""}" title="${counts[id] > 1 ? "Also scheduled for another task on this date" : ""}">${esc(memberById(id).name)}<button type="button" data-x="${esc(id)}" aria-label="Remove ${esc(memberById(id).name)}">✕</button></span>`).join("")}${opts.length ? `<select aria-label="Add person to ${esc(r.name)}"><option value="">${ids.length ? "＋ add another" : "— choose —"}</option>${opts.map(m => `<option value="${esc(m.id)}">${seqAll.indexOf(m) + 1}. ${esc(m.name)}</option>`).join("")}</select>` : (ids.length ? "" : '<span style="color:#94a3b8;font-size:12px">no one assigned this task</span>')}</div></td>`;
   }).join("")}</tr>`).join("");
   g.innerHTML = head + `<tbody>${body}</tbody>`;
 }
@@ -234,12 +265,15 @@ function wireGrid() {
     if (td && e.target.classList.contains("mn-txt")) { const d = sched.dates.find(x => x.id === td.dataset.d); const rid = e.target.closest("tr").dataset.r; d.text = d.text || {}; d.text[rid] = e.target.value.trim(); queueSave("sched"); return; }
     if (td && e.target.tagName === "SELECT" && e.target.value) {
       const d = sched.dates.find(x => x.id === td.dataset.d); const rid = e.target.closest("tr").dataset.r;
-      d.assign = d.assign || {}; (d.assign[rid] = d.assign[rid] || []).push(e.target.value); renderGrid(); queueSave("sched");
+      d.assign = d.assign || {}; d.auto = d.auto || {}; (d.assign[rid] = d.assign[rid] || []).push(e.target.value); d.auto[rid] = false;
+      if (cur.autoSeq !== false && d.assign[rid].length === 1) { const n = propagate(d, rid); if (n) setStatus(`Next ${n} date${n === 1 ? "" : "s"} filled in sequence`); }
+      renderGrid(); queueSave("sched");
     }
   });
   g.addEventListener("click", e => {
     const th = e.target.closest("th[data-d]");
     if (th && e.target.closest("[data-rm]")) { if (!confirm("Remove this date and its names from the schedule?")) return; sched.dates = sched.dates.filter(x => x.id !== th.dataset.d); renderGrid(); queueSave("sched"); return; }
+    const fr = e.target.closest("[data-fillrow]"); if (fr) { const rid = fr.closest("tr").dataset.r; sortDates(); const d0 = sched.dates.find(d => ((d.assign || {})[rid] || []).filter(memberById).length); if (!d0) { alert("Pick a person on the first date first, then the rest follow the sequence."); return; } const n = propagate(d0, rid); renderGrid(); queueSave("sched"); setStatus(n ? `Filled ${n} date${n === 1 ? "" : "s"} in sequence` : "Row already follows the sequence"); return; }
     const sm = e.target.closest("[data-same]"); if (sm) { const rid = sm.closest("tr").dataset.r; const src = sched.dates.map(d => (d.text || {})[rid]).find(Boolean); if (src) { sched.dates.forEach(d => { d.text = d.text || {}; d.text[rid] = src; }); renderGrid(); queueSave("sched"); } return; }
     const x = e.target.closest("[data-x]"); if (x) { const td = x.closest("td"); const d = sched.dates.find(v => v.id === td.dataset.d); const rid = x.closest("tr").dataset.r; d.assign[rid] = (d.assign[rid] || []).filter(i => i !== x.dataset.x); renderGrid(); queueSave("sched"); }
   });
@@ -254,6 +288,7 @@ function wireGrid() {
   $("#mnName").addEventListener("change", e => { cur.name = e.target.value.trim() || "Untitled schedule"; queueSave("sched"); });
   [["#mnTitle", "title"], ["#mnVerse", "verse"], ["#mnCoord", "coord"], ["#mnNote", "note"]].forEach(([sel, k]) => $(sel).addEventListener("change", e => { cur[k] = e.target.value.trim(); queueSave("sched"); }));
   $("#mnPlain").addEventListener("change", e => { cur.plain = e.target.checked; queueSave("sched"); });
+  $("#mnAutoSeq").addEventListener("change", e => { cur.autoSeq = e.target.checked; queueSave("sched"); });
   $("#mnLogo").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const img = new Image(); const url = URL.createObjectURL(f);
     img.onload = () => { const k = Math.min(1, 260 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); roster.logo = c.toDataURL("image/png"); URL.revokeObjectURL(url); $("#mnLogoState").textContent = "Logo added"; queueSave("roster"); };
     img.onerror = () => { URL.revokeObjectURL(url); alert("That picture could not be read."); }; img.src = url; });
@@ -339,10 +374,20 @@ function renderByMember() {
   if (!sel.value) { out.innerHTML = '<div class="mn-empty">Choose a member to see only the dates and tasks where that person is involved — across all saved Music and Friday schedules.</div>'; return; }
   const m = memberById(sel.value); const rows = memberAssignments(sel.value); const today = fmtISO(new Date());
   const up = rows.filter(r => r.date >= today), past = rows.filter(r => r.date < today);
-  const tbl = list => `<table class="mn-who"><thead><tr><th>Date</th><th>Schedule</th><th>Task</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><span class="k ${r.kind}">${r.kind === "friday" ? "Friday" : "Music"}</span> ${esc(r.sched)}</td><td><b>${esc(r.task)}</b></td></tr>`).join("")}</tbody></table>`;
-  out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked · ${up.length} upcoming</span><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
-    (up.length ? `<h4 class="mn-gh">Upcoming</h4>${tbl(up)}` : '<div class="mn-empty">Not scheduled on any upcoming date.</div>') + (past.length ? `<h4 class="mn-gh">Earlier</h4>${tbl(past)}` : "");
-  $("#mnWhoPrint").onclick = () => { const sh = $("#mnPrintSheet"); sh.className = "who"; sh.innerHTML = `<div class="banner"><h2>${esc(m.name)}</h2><div class="sub">${esc(roster.church || "Schedule")} — my assignments</div></div>${tbl(up.length ? up : rows)}`; setTimeout(() => window.print(), 80); };
+  const tbl = list => list.length ? `<table class="mn-who"><thead><tr><th>Date</th><th>Task</th><th>Schedule</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><b>${esc(r.task)}</b></td><td><small>${esc(r.sched)}</small></td></tr>`).join("")}</tbody></table>` : '<div class="mn-empty">Not scheduled.</div>';
+  const col = (kind, title) => {
+    const mine = rows.filter(r => r.kind === kind), u = mine.filter(r => r.date >= today), p = mine.filter(r => r.date < today);
+    return `<section class="mn-whocol ${kind}"><h3><span class="k ${kind}">${title}</span> <small>${u.length} upcoming</small></h3>` +
+      `<h4 class="mn-gh">Upcoming</h4>${tbl(u)}` + (p.length ? `<h4 class="mn-gh">Earlier</h4>${tbl(p)}` : "") + `</section>`;
+  };
+  out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked</span><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
+    `<div class="mn-whogrid">${col("music", "🎵 Music schedule")}${col("friday", "✝ Friday service")}</div>`;
+  $("#mnWhoPrint").onclick = () => {
+    const sh = $("#mnPrintSheet"); sh.className = "who";
+    const pc = (kind, title) => { const mine = rows.filter(r => r.kind === kind); const l = mine.filter(r => r.date >= today); return `<div class="pc"><h3>${title}</h3>${tbl(l.length ? l : mine)}</div>`; };
+    sh.innerHTML = `<div class="banner"><h2>${esc(m.name)}</h2><div class="sub">${esc(roster.church || "Schedule")} — my assignments</div></div><div class="pcols">${pc("music", "Music schedule")}${pc("friday", "Friday service")}</div>`;
+    setTimeout(() => window.print(), 80);
+  };
 }
 
 /* ---------- boot ---------- */

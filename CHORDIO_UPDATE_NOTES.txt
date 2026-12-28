@@ -147,3 +147,10 @@ CHORDIO v3.20 - Friday Service sheet matches the Jesus First format (2026-12-27)
 
 CHORDIO v3.21 - Built-in church logo on schedule prints (2026-12-27)
  - The Jesus First tree logo (images/jfcm-logo.png) is now printed on both the Music and Friday service schedules. An uploaded logo replaces it.
+
+CHORDIO v3.22 - Rotation sequence for Friday (and Music) tasks
+- Members & tasks > task list > "Sequence": set the order in which people take turns for each task (Service Coordinator, Opening Prayer, Bible Reader & Announcement, Messenger, Lord Supper, Closing Prayer & Benediction, Cooking, Dishwashing, etc.).
+- The person dropdown in the schedule shows that order (1. Name, 2. Name ...).
+- Choose a person on the first date and the following dates fill automatically with the next people in the sequence, cycling. Names you pick by hand are kept and the sequence continues from them.
+- "Auto-fill following dates in sequence" checkbox turns this on/off; "fill row in sequence" button re-fills one task row.
+- By member: now shows Music schedule and Friday service side by side (and in the print).

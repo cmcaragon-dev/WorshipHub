@@ -135,3 +135,17 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-s
   #mnPrintSheet .banner.mb .fbt{flex:1;padding-right:28mm}
   #mnPrintSheet.plain .banner.mb .logo{filter:grayscale(1)}
 }
+
+.mn-seq{margin:-2px 0 6px 18px;padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;display:grid;gap:5px;max-width:520px}
+.mn-seq .t{font-size:12px;color:#64748b}.mn-seq .si{display:flex;align-items:center;gap:8px}.mn-seq .n{width:22px;height:22px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.mn-seq .si .nm{flex:1;font-weight:600}.mn-seq .mn-btn{padding:3px 9px}.mn-seq .mn-btn:disabled{opacity:.35}
+
+.mn-whogrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.mn-whogrid{grid-template-columns:1fr}}
+.mn-whocol h3{margin:0 0 4px;font-size:15px}.mn-whocol h3 small{color:#64748b;font-weight:500;margin-left:6px}
+.mn-whocol .mn-who{font-size:13px}
+@media print{
+  #mnPrintSheet.who .pcols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;padding:4mm 0}
+  #mnPrintSheet.who .pc h3{margin:0 0 2mm;font-size:13pt}
+  #mnPrintSheet.who table{font-size:10pt}
+}
