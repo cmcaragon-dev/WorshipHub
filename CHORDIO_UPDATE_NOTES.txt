@@ -154,3 +154,8 @@ CHORDIO v3.22 - Rotation sequence for Friday (and Music) tasks
 - Choose a person on the first date and the following dates fill automatically with the next people in the sequence, cycling. Names you pick by hand are kept and the sequence continues from them.
 - "Auto-fill following dates in sequence" checkbox turns this on/off; "fill row in sequence" button re-fills one task row.
 - By member: now shows Music schedule and Friday service side by side (and in the print).
+
+CHORDIO v3.23 - Create your own sequence per task
+- Members & tasks > each task > "Create sequence" / "Edit sequence": add people one by one, reorder (up/down), remove, then "Save sequence". Saved sequences are shown under the task and can be edited or deleted.
+- The schedule uses the saved sequence: pick the first person and the next dates fill with the next person in your sequence, then repeat.
+- By member: Schedule column removed (Date and Task only).

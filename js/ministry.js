@@ -143,10 +143,10 @@ function wireSaved() {
 const memberById = id => roster.members.find(m => m.id === id);
 /* rotation sequence: the order people take turns on a task */
 const roleById = id => { const L = locate(id); return L ? L.arr[L.i] : null; };
-function seqOf(roleId) {
-  const el = eligible(roleId); const r = roleById(roleId); const order = (r && r.order) || [];
-  const first = order.map(id => el.find(m => m.id === id)).filter(Boolean);
-  return first.concat(el.filter(m => !first.includes(m)));
+function seqOf(roleId) { // the sequence the user saved for this task; if none, everyone ticked for it (A-Z)
+  const r = roleById(roleId);
+  if (r && Array.isArray(r.seq) && r.seq.length) return r.seq.map(memberById).filter(Boolean);
+  return eligible(roleId);
 }
 function propagate(d0, rid) { // fill the dates after d0 with the next people in the sequence
   const seq = seqOf(rid); if (seq.length < 2) return 0; sortDates();
@@ -162,15 +162,18 @@ function propagate(d0, rid) { // fill the dates after d0 with the next people in
   return n;
 }
 const eligible = roleId => roster.members.filter(m => (m.roles || []).includes(roleId)).sort((a, b) => a.name.localeCompare(b.name));
-let seqOpen = "";
+let seqOpen = "", seqDraft = [];
 function seqEditor(r) {
-  const seq = seqOf(r.id);
-  if (!seq.length) return '<div class="mn-seq"><em>Nobody is ticked for this task yet. Tick it on the members first (Members tab).</em></div>';
-  return `<div class="mn-seq" data-seqfor="${esc(r.id)}"><div class="t">Rotation order — the schedule picks the next person in this order.</div>${seq.map((m, i) => `<div class="si" data-m="${esc(m.id)}"><span class="n">${i + 1}</span><span class="nm">${esc(m.name)}</span><button type="button" class="mn-btn" data-sup ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-sdn ${i === seq.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button></div>`).join("")}<button type="button" class="mn-btn" data-sreset>A–Z</button></div>`;
+  const used = new Set(seqDraft); const free = roster.members.filter(m => !used.has(m.id)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!roster.members.length) return '<div class="mn-seq"><em>Add members first (Members tab), then build the sequence here.</em></div>';
+  return `<div class="mn-seq" data-seqfor="${esc(r.id)}"><div class="t">Build the order for <b>${esc(r.name)}</b>. On the schedule, choosing the first person fills the next dates with the next person below, then starts again.</div>` +
+    (seqDraft.length ? seqDraft.map((id, i) => `<div class="si" data-m="${esc(id)}"><span class="n">${i + 1}</span><span class="nm">${esc(memberById(id).name)}</span><button type="button" class="mn-btn" data-sup ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-sdn ${i === seqDraft.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn danger" data-srm aria-label="Remove">✕</button></div>`).join("") : '<div class="t"><em>No one yet — add people below.</em></div>') +
+    `<div class="sadd"><select data-sadd aria-label="Add person to sequence"><option value="">＋ Add person…</option>${free.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</select><button type="button" class="mn-btn" data-sall>Add everyone</button><button type="button" class="mn-btn" data-saz>A–Z</button></div>` +
+    `<div class="sact"><button type="button" class="mn-btn pri" data-ssave>💾 Save sequence</button><button type="button" class="mn-btn" data-scancel>Cancel</button>${(r.seq || []).length ? '<button type="button" class="mn-btn danger" data-sclear>Delete saved sequence</button>' : ""}</div></div>`;
 }
 function renderTasks() {
   const host = $("#mnTaskList"); if (!host) return;
-  const grp = (title, arr) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn" data-seq aria-label="Edit sequence">${r.type === "text" ? "" : "⇅ Sequence"}</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>${seqOpen === r.id && r.type !== "text" ? seqEditor(r) : ""}`).join("");
+  const grp = (title, arr) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}"><span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn" data-seq aria-label="Edit sequence">${r.type === "text" ? "" : ((r.seq || []).length ? "⇅ Edit sequence" : "⇅ Create sequence")}</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>${r.type !== "text" && (r.seq || []).length && seqOpen !== r.id ? `<div class="mn-seqsum">⇅ ${(r.seq || []).map(id => memberById(id)).filter(Boolean).map(m => esc(m.name)).join(" → ")} <small>(then repeats)</small></div>` : ""}${seqOpen === r.id && r.type !== "text" ? seqEditor(r) : ""}`).join("");
   host.innerHTML = grp("🎵 Music ministry tasks", roster.roles) + grp("✝ Friday service tasks", roster.froles) + '<button type="button" class="mn-btn" id="mnJfcm" style="margin-top:10px">↺ Use the Jesus First Friday format</button>';
 }
 function renderMembers() {
@@ -197,12 +200,23 @@ function wireMembers() {
     const type = $("#mnNewRoleType").value === "text" || /^uniform$/i.test(name) ? "text" : "person";
     arr.push({ id, name, type, merge: false }); $("#mnNewRole").value = ""; renderMembers(); renderGrid(); queueSave("roster");
   });
+  $("#mnTaskList").addEventListener("change", e => { const sa = e.target.closest("[data-sadd]"); if (!sa || !sa.value) return; const sq = sa.closest(".mn-seq"); if (!sq || !memberById(sa.value) || seqDraft.includes(sa.value)) return; seqDraft.push(sa.value); renderTasks(); });
   $("#mnTaskList").addEventListener("click", e => {
     const sq = e.target.closest(".mn-seq");
-    if (sq) { const r = roleById(sq.dataset.seqfor); if (!r) return; const seq = seqOf(r.id).map(m => m.id); const row = e.target.closest(".si"); const i = row ? seq.indexOf(row.dataset.m) : -1;
-      if (e.target.closest("[data-sup]") && i > 0) [seq[i - 1], seq[i]] = [seq[i], seq[i - 1]]; else if (e.target.closest("[data-sdn]") && i >= 0 && i < seq.length - 1) [seq[i + 1], seq[i]] = [seq[i], seq[i + 1]]; else if (e.target.closest("[data-sreset]")) seq.sort((a, b) => memberById(a).name.localeCompare(memberById(b).name)); else return;
-      r.order = seq; renderTasks(); queueSave("roster"); return; }
-    const sb = e.target.closest("[data-seq]"); if (sb) { const id = sb.closest(".mn-trow").dataset.r; seqOpen = seqOpen === id ? "" : id; renderTasks(); return; }
+    if (sq) { const r = roleById(sq.dataset.seqfor); if (!r) return; const row = e.target.closest(".si"); const i = row ? seqDraft.indexOf(row.dataset.m) : -1;
+      if (e.target.closest("[data-sup]") && i > 0) [seqDraft[i - 1], seqDraft[i]] = [seqDraft[i], seqDraft[i - 1]];
+      else if (e.target.closest("[data-sdn]") && i >= 0 && i < seqDraft.length - 1) [seqDraft[i + 1], seqDraft[i]] = [seqDraft[i], seqDraft[i + 1]];
+      else if (e.target.closest("[data-srm]") && i >= 0) seqDraft.splice(i, 1);
+      else if (e.target.closest("[data-sall]")) roster.members.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(m => { if (!seqDraft.includes(m.id)) seqDraft.push(m.id); });
+      else if (e.target.closest("[data-saz]")) seqDraft.sort((a, b) => memberById(a).name.localeCompare(memberById(b).name));
+      else if (e.target.closest("[data-scancel]")) seqOpen = "";
+      else if (e.target.closest("[data-sclear]")) { if (!confirm("Delete the saved sequence for " + r.name + "?")) return; delete r.seq; seqOpen = ""; queueSave("roster"); renderGrid(); }
+      else if (e.target.closest("[data-ssave]")) {
+        r.seq = seqDraft.slice(); seqDraft.forEach(id => { const m = memberById(id); if (m && !(m.roles || []).includes(r.id)) (m.roles = m.roles || []).push(r.id); }); // people in the sequence are ticked for the task
+        seqOpen = ""; queueSave("roster"); renderMembers(); renderGrid(); setStatus("Sequence saved ✓"); return; }
+      else return;
+      renderTasks(); return; }
+    const sb = e.target.closest("[data-seq]"); if (sb) { const id = sb.closest(".mn-trow").dataset.r; seqOpen = seqOpen === id ? "" : id; const rr = roleById(id); seqDraft = seqOpen ? (rr && rr.seq && rr.seq.length ? rr.seq.filter(memberById) : eligible(id).map(m => m.id)) : []; renderTasks(); return; }
     if (e.target.closest("#mnJfcm")) { if (!confirm("Replace the Friday service tasks with Service Coordinator, Opening Prayer, Bible Reader, Messenger, Lord Supper, Closing Prayer, Temple Keeping, Usher, Cooking and Dishwashing?")) return; const keep = new Set(); roster.froles = fridayRoles(); roster.froles.forEach(r => keep.add(r.id)); roster.members.forEach(m => m.roles = (m.roles || []).filter(x => !x.startsWith("fri-") || keep.has(x))); renderMembers(); renderGrid(); queueSave("roster"); return; }
     const row = e.target.closest(".mn-trow"); if (!row) return; const L = locate(row.dataset.r); if (!L) return; const { arr, i } = L;
     if (e.target.closest("[data-up]") && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
@@ -374,7 +388,7 @@ function renderByMember() {
   if (!sel.value) { out.innerHTML = '<div class="mn-empty">Choose a member to see only the dates and tasks where that person is involved — across all saved Music and Friday schedules.</div>'; return; }
   const m = memberById(sel.value); const rows = memberAssignments(sel.value); const today = fmtISO(new Date());
   const up = rows.filter(r => r.date >= today), past = rows.filter(r => r.date < today);
-  const tbl = list => list.length ? `<table class="mn-who"><thead><tr><th>Date</th><th>Task</th><th>Schedule</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><b>${esc(r.task)}</b></td><td><small>${esc(r.sched)}</small></td></tr>`).join("")}</tbody></table>` : '<div class="mn-empty">Not scheduled.</div>';
+  const tbl = list => list.length ? `<table class="mn-who"><thead><tr><th>Date</th><th>Task</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><b>${esc(r.task)}</b></td></tr>`).join("")}</tbody></table>` : '<div class="mn-empty">Not scheduled.</div>';
   const col = (kind, title) => {
     const mine = rows.filter(r => r.kind === kind), u = mine.filter(r => r.date >= today), p = mine.filter(r => r.date < today);
     return `<section class="mn-whocol ${kind}"><h3><span class="k ${kind}">${title}</span> <small>${u.length} upcoming</small></h3>` +

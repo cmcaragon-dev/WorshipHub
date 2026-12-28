@@ -149,3 +149,8 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-s
   #mnPrintSheet.who .pc h3{margin:0 0 2mm;font-size:13pt}
   #mnPrintSheet.who table{font-size:10pt}
 }
+
+.mn-seq .sadd,.mn-seq .sact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.mn-seq select{padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+.mn-seq .pri{background:#0f766e;color:#fff;border-color:#0f766e}
+.mn-seqsum{margin:-2px 0 8px 18px;font-size:12.5px;color:#0f766e;font-weight:600}.mn-seqsum small{color:#94a3b8;font-weight:400}
