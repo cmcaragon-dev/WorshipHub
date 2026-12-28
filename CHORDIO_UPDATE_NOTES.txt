@@ -166,3 +166,7 @@ CHORDIO v3.24 - Friday service: Export PowerPoint
 
 CHORDIO v3.25 - Animated PowerPoint export
 - Exported Friday PowerPoint now has slide transitions (fade on the title slide, push on date slides) and automatic fade-in animations: each task and its people appear one after another without clicking.
+
+CHORDIO v3.26 - Share (text / image) and full-service PowerPoint
+- Share button on the schedule and on By member: tick the dates, choose Text or Image, then Share (phone share sheet -> Messenger / WhatsApp groups etc.), Copy text, or Download image.
+- PowerPoint export now: title page (Jesus First Christian Ministries - Sector 7), Testimony, Service Announcement, the date slides with members, BS Groups (editable text, edited and saved in the export dialog), Prayer Meeting Announcement, Additional Announcement, Tithes and Offering, Closing Prayer - all with the same design and animation.

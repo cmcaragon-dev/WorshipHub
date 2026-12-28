@@ -161,3 +161,10 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-s
 .mn-dlg .lst{overflow:auto;display:grid;gap:2px;border:1px solid #e2e8f0;border-radius:10px;padding:6px}.mn-dlg .lst label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}.mn-dlg .lst label:hover{background:#f1f5f9}.mn-dlg small{color:#64748b}
 .mn-dlg .ops,.mn-dlg .act{display:flex;gap:8px}.mn-dlg .act{justify-content:flex-end}
 @media print{.mn-dlg{display:none!important}}
+
+.mn-dlg .chk{display:flex;gap:8px;font-size:13px;align-items:flex-start}
+.mn-dlg .mn-bsl{display:grid;gap:4px;font-size:12px;color:#64748b}.mn-dlg textarea{font:13px/1.4 ui-monospace,monospace;border:1px solid #cbd5e1;border-radius:8px;padding:8px;resize:vertical}
+.mn-dlg .lst{max-height:28vh}
+.mn-dlg .box{overflow:auto}
+.mn-dlg .fmt{display:flex;gap:14px;font-size:14px}.mn-dlg .fmt label{display:flex;gap:6px;align-items:center}
+.mn-btn[hidden],.mn-dlg [hidden]{display:none!important}

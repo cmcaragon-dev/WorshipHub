@@ -40,7 +40,7 @@ function queueSave(kind) {
 async function flush() {
   const kinds = Array.from(queueSave.dirty || []); queueSave.dirty = new Set();
   try {
-    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, logo: roster.logo || "", roles: roster.roles, froles: roster.froles, members: roster.members, updatedAtMs: Date.now() }, { merge: true });
+    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, logo: roster.logo || "", roles: roster.roles, froles: roster.froles, members: roster.members, bsGroups: roster.bsGroups || "", updatedAtMs: Date.now() }, { merge: true });
     if (kinds.includes("sched") && cur) { cur.updatedAtMs = Date.now(); await setDoc(schRef(cur.id), JSON.parse(JSON.stringify(cur)), { merge: true }); }
     setStatus("Saved ✓ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   } catch (e) { console.warn(e); setStatus("Could not save"); alert("Could not save. Check your connection and try again."); }
@@ -54,7 +54,7 @@ async function loadRoster() {
       if (Array.isArray(d.froles) && d.froles.length) roster.froles = d.froles.map(r => ({ type: "person", merge: false, ...r }));
       if (Array.isArray(d.roles) && d.roles.length) roster.roles = d.roles.map(r => ({ type: "person", merge: false, ...r }));
       if (Array.isArray(d.members)) roster.members = d.members;
-      roster.church = d.church || "";
+      roster.church = d.church || ""; roster.bsGroups = d.bsGroups || "";
     }
   } catch (e) { console.warn(e); }
 }
@@ -406,24 +406,34 @@ async function pptxBlob(pres) {
 let pptxLib = null;
 function loadPptx() { return pptxLib || (pptxLib = new Promise((res, rej) => { if (window.PptxGenJS) return res(window.PptxGenJS); const sc = document.createElement("script"); sc.src = "js/vendor/pptxgen.bundle.js"; sc.onload = () => res(window.PptxGenJS); sc.onerror = () => { pptxLib = null; rej(new Error("Could not load the PowerPoint library (are you offline?)")); }; document.head.appendChild(sc); })); }
 function imgData(src) { return new Promise(res => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); res({ data: c.toDataURL("image/png"), w: i.naturalWidth, h: i.naturalHeight }); }; i.onerror = () => res(null); i.src = src; }); }
-async function buildPptx(ids) {
+async function buildPptx(ids, opts = {}) {
   const P = await loadPptx(); const pres = new P(); pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
   const W = 13.33, H = 7.5, G = "1F3D14", G2 = "3F6212", GOLD = "C9A24B", CREAM = "FBF9F2", INK = "1F2A1A", MUTE = "7A8473";
   const logo = await imgData(roster.logo || "images/jfcm-logo.png");
   const logoAt = (sl, x, y, h, on) => { if (logo) sl.addImage({ data: logo.data, x, y, h, w: h * logo.w / logo.h, ...(on ? { objectName: on } : {}) }); };
   const A = g => ({ objectName: "anim-" + g }); // animation group: shapes with the same number appear together
   const ds = sortedDates().filter(d => ids.includes(d.id)); if (!ds.length) throw new Error("Choose at least one date.");
-  const church = roster.church || "Church", title = cur.title || cur.name || "Friday Service Schedule";
+  const CHURCH_FULL = "Jesus First Christian Ministries - Sector 7"; const church = roster.church || CHURCH_FULL, title = cur.title || cur.name || "Friday Service Schedule";
   // title slide
   let s = pres.addSlide(); s.background = { color: G };
   s.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: 0.35, h: H, fill: { color: GOLD }, line: { color: GOLD, width: 0 } });
   if (logo) logoAt(s, 1.1, 1.0, 1.5, "anim-0");
-  s.addText(church.toUpperCase(), { x: 1.1, y: 2.9, w: 11, h: 0.5, fontFace: "Calibri", fontSize: 16, charSpacing: 6, color: GOLD, bold: true, margin: 0, ...A(1) });
-  s.addText(title, { x: 1.1, y: 3.4, w: 11, h: 1.3, fontFace: "Georgia", fontSize: 44, color: "FFFFFF", bold: true, margin: 0, valign: "top", ...A(2) });
+  s.addText(title.toUpperCase(), { x: 1.1, y: 2.9, w: 11, h: 0.5, fontFace: "Calibri", fontSize: 16, charSpacing: 6, color: GOLD, bold: true, margin: 0, ...A(1) });
+  s.addText(CHURCH_FULL, { x: 1.1, y: 3.4, w: 11.3, h: 1.3, fontFace: "Georgia", fontSize: 34, color: "FFFFFF", bold: true, margin: 0, valign: "top", fit: "shrink", ...A(2) });
   s.addShape(pres.ShapeType.line, { x: 1.1, y: 4.85, w: 2.2, h: 0, line: { color: GOLD, width: 2 }, ...A(3) });
   const first = ds[0].date, last = ds[ds.length - 1].date; const fmt = iso => longDate(iso).replace(/^\w+,?\s*/, "");
   s.addText(ds.length === 1 ? fmt(first) : `${fmt(first)}  –  ${fmt(last)}`, { x: 1.1, y: 5.05, w: 11, h: 0.5, fontFace: "Calibri", fontSize: 18, color: "DDE6D3", margin: 0, ...A(4) });
   if (cur.verse) s.addText(cur.verse, { x: 1.1, y: 5.8, w: 10.5, h: 0.9, fontFace: "Georgia", italic: true, fontSize: 15, color: "B9C7AC", margin: 0, valign: "top", ...A(5) });
+  // section slides: same dark design + same animation as the title slide
+  const secSlide = text => {
+    const x = pres.addSlide(); x.background = { color: G };
+    x.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: 0.35, h: H, fill: { color: GOLD }, line: { color: GOLD, width: 0 } });
+    if (logo) logoAt(x, 1.1, 1.0, 1.5, "anim-0");
+    x.addText(CHURCH_FULL.toUpperCase(), { x: 1.1, y: 2.9, w: 11, h: 0.5, fontFace: "Calibri", fontSize: 16, charSpacing: 6, color: GOLD, bold: true, margin: 0, ...A(1) });
+    x.addText(text, { x: 1.1, y: 3.4, w: 11.3, h: 1.3, fontFace: "Georgia", fontSize: 48, color: "FFFFFF", bold: true, margin: 0, valign: "top", fit: "shrink", ...A(2) });
+    x.addShape(pres.ShapeType.line, { x: 1.1, y: 4.85, w: 2.2, h: 0, line: { color: GOLD, width: 2 }, ...A(3) });
+  };
+  if (opts.extra) { secSlide("Testimony"); secSlide("Service Announcement"); }
   // one slide per date
   const roles = curRoles(); const n = roles.length; const cols = n > 12 ? 3 : 2; const per = Math.ceil(n / cols);
   ds.forEach((d, di) => {
@@ -447,16 +457,40 @@ async function buildPptx(ids) {
     sl.addText(`${church}  ·  ${title}`, { x: 0.7, y: H - 0.5, w: 9, h: 0.3, fontFace: "Calibri", fontSize: 10, color: MUTE, margin: 0 });
     sl.addText(`${di + 1} / ${ds.length}`, { x: W - 1.7, y: H - 0.5, w: 1, h: 0.3, fontFace: "Calibri", fontSize: 10, color: MUTE, align: "right", margin: 0 });
   });
+  if (opts.extra) {
+    // BS Groups: real text boxes (editable in PowerPoint), same header design + animation as the date slides
+    const rows = parseBs(opts.bs); const sl = pres.addSlide(); sl.background = { color: CREAM };
+    sl.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: W, h: 1.55, fill: { color: G }, line: { color: G, width: 0 } });
+    sl.addShape(pres.ShapeType.rect, { x: 0, y: 1.55, w: W, h: 0.06, fill: { color: GOLD }, line: { color: GOLD, width: 0 } });
+    sl.addText("WEEKLY SCHEDULE", { x: 0.7, y: 0.28, w: 8, h: 0.35, fontFace: "Calibri", fontSize: 14, charSpacing: 6, bold: true, color: GOLD, margin: 0 });
+    sl.addText("BS Groups", { x: 0.7, y: 0.62, w: 9, h: 0.75, fontFace: "Georgia", fontSize: 34, bold: true, color: "FFFFFF", margin: 0 });
+    if (logo) logoAt(sl, W - 1.55, 0.2, 1.15);
+    const top = 1.85, bottom = H - 0.7, rh = Math.min(0.7, (bottom - top) / Math.max(1, rows.length));
+    rows.forEach((r, i) => {
+      const yy = top + i * rh;
+      if (r.note) { sl.addText(r.note, { x: 6.3, y: yy - 0.12, w: 6.4, h: 0.3, fontFace: "Calibri", fontSize: 12, italic: true, color: MUTE, margin: 0, ...A(i + 1) }); return; }
+      sl.addShape(pres.ShapeType.rect, { x: 0.7, y: yy + 0.1, w: 0.07, h: rh - 0.2, fill: { color: G2 }, line: { color: G2, width: 0 }, ...A(i + 1) });
+      sl.addText(r.name, { x: 0.95, y: yy, w: 5.2, h: rh - 0.04, fontFace: "Georgia", fontSize: 20, bold: true, color: G2, margin: 0, valign: "middle", fit: "shrink", ...A(i + 1) });
+      sl.addText(r.when, { x: 6.3, y: yy, w: 6.4, h: rh - 0.04, fontFace: "Calibri", fontSize: 18, color: INK, margin: 0, valign: "middle", fit: "shrink", ...A(i + 1) });
+    });
+    sl.addText(`${church}  ·  BS Groups`, { x: 0.7, y: H - 0.5, w: 9, h: 0.3, fontFace: "Calibri", fontSize: 10, color: MUTE, margin: 0 });
+    ["Prayer Meeting Announcement", "Additional Announcement", "Tithes and Offering", "Closing Prayer"].forEach(secSlide);
+  }
   return pres;
+}
+const BS_DEFAULT = "B.S. AIC | EVERY MONDAY @ 8PM\nB.S. ONLINE | EVERY TUESDAY @ 8PM - ONLINE\nB.S. COUPLES | EVERY WEDNESDAY @ 8PM\nB.S. LADIES & B.S. BACHELOR | EVERY FRIDAY @ 3PM\nB.S. KUMRAH | EVERY FRIDAY @ 3PM\nB.S. MUSIC MINISTRY | EVERY THURSDAY @ 8PM\nCOACHING AND MENTORING | EVERY SATURDAY @ 4AM - ONLINE\nEXCEPT LAST SATURDAY OF THE MONTH";
+function parseBs(txt) { // "name | when" per line (a tab or 2+ spaces also work); a line with no separator is a note under the previous row
+  return String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => { const m = l.split(/\t+|\s\|\s|\s{2,}/).map(x => x.trim()).filter(Boolean); return m.length > 1 ? { name: m[0], when: m.slice(1).join(" ") } : { note: l }; });
 }
 const sortedDates = () => (cur.dates || []).slice().sort((a, b) => a.date.localeCompare(b.date));
 function openPptxDialog() {
   if (!cur) return; const ds = sortedDates(); if (!ds.length) { setStatus("Add a date first"); return; }
   const old = $("#mnDlg"); if (old) old.remove();
   const el = document.createElement("div"); el.id = "mnDlg"; el.className = "mn-dlg";
-  el.innerHTML = `<div class="box" role="dialog" aria-label="Export PowerPoint"><h3>📽 Export PowerPoint</h3><p>Choose the Fridays to include. Each date becomes one slide listing every task and the people assigned.</p>
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Export PowerPoint"><h3>📽 Export PowerPoint</h3><p>Choose the Fridays to include. Each date becomes one slide listing every task and the people assigned. Everything else is optional.</p>
     <div class="ops"><button type="button" class="mn-btn" data-all>Select all</button><button type="button" class="mn-btn" data-none>None</button></div>
     <div class="lst">${ds.map(d => `<label><input type="checkbox" value="${esc(d.id)}" checked> ${esc(longDate(d.date))}${d.label ? ` <small>${esc(d.label)}</small>` : ""}</label>`).join("")}</div>
+    <label class="chk"><input type="checkbox" id="mnXExtra" checked> Also add: Testimony, Service Announcement, BS Groups, Prayer Meeting, Additional Announcement, Tithes and Offering, Closing Prayer</label><label class="mn-bsl">BS Groups (one per line: name | day and time) — saved for next time<textarea id="mnXBs" rows="6">${esc(roster.bsGroups || BS_DEFAULT)}</textarea></label>
     <div class="act"><button type="button" class="mn-btn" data-cancel>Cancel</button><button type="button" class="mn-btn primary" data-go>⬇ Create PowerPoint</button></div></div>`;
   document.body.appendChild(el);
   el.addEventListener("click", async e => {
@@ -466,10 +500,92 @@ function openPptxDialog() {
     if (e.target.closest("[data-go]")) {
       const ids = $$("input:checked", el).map(i => i.value); if (!ids.length) { alert("Choose at least one date."); return; }
       const b = e.target.closest("[data-go]"); b.disabled = true; b.textContent = "Creating…";
-      try { const pres = await buildPptx(ids); const nm = (cur.name || "Friday Service Schedule").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Friday Service Schedule"; const blob = await pptxBlob(pres); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nm + ".pptx"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); el.remove(); setStatus("PowerPoint created ✓"); }
+      try { const bs = $("#mnXBs", el).value; if (bs.trim() !== (roster.bsGroups || BS_DEFAULT).trim()) { roster.bsGroups = bs; queueSave("roster"); } const pres = await buildPptx(ids, { extra: $("#mnXExtra", el).checked, bs }); const nm = (cur.name || "Friday Service Schedule").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Friday Service Schedule"; const blob = await pptxBlob(pres); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nm + ".pptx"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); el.remove(); setStatus("PowerPoint created ✓"); }
       catch (err) { b.disabled = false; b.textContent = "⬇ Create PowerPoint"; alert(err.message || "Could not create the PowerPoint."); }
     }
   });
+}
+
+
+/* ---------- Share: pick dates, then send as text or image (phone share sheet -> Messenger / WhatsApp groups, etc.) ---------- */
+const CHURCH_FULL_NAME = "Jesus First Christian Ministries - Sector 7";
+function cardsToText(cards) {
+  return cards.map(c => [c.title + (c.sub ? " — " + c.sub : ""), ...c.sections.flatMap(sec => [(sec.heading ? "\n📅 " + sec.heading : ""), ...sec.rows.map(([k, v]) => v ? `• ${k}: ${v}` : `• ${k}`)])].filter(x => x !== "").join("\n")).join("\n\n————————\n\n");
+}
+function wrapLines(ctx, text, maxW) { const words = String(text).split(/\s+/); const out = []; let line = ""; words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
+async function cardToPng(card) {
+  const W = 1080, P = 60, logo = await imgData(roster.logo || "images/jfcm-logo.png");
+  const c = document.createElement("canvas"); c.width = W; const g = c.getContext("2d");
+  // measure first
+  const items = []; let y = 250;
+  card.sections.forEach(sec => {
+    if (sec.heading) { items.push({ t: "h", text: sec.heading, y }); y += 70; }
+    sec.rows.forEach(([k, v]) => {
+      g.font = "bold 36px Georgia, serif"; const vl = wrapLines(g, v || k, W - P * 2 - 28);
+      items.push({ t: "r", k: v ? k : "", lines: vl, y }); y += (v ? 30 : 0) + vl.length * 46 + 30;
+    });
+    y += 10;
+  });
+  const H = Math.max(y + 100, 520); c.height = H;
+  g.fillStyle = "#FBF9F2"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#1F3D14"; g.fillRect(0, 0, W, 210); g.fillStyle = "#C9A24B"; g.fillRect(0, 210, W, 8);
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#C9A24B"; g.font = "bold 24px Calibri, Arial, sans-serif"; g.fillText((card.kicker || "").toUpperCase(), P, 70);
+  g.fillStyle = "#fff"; g.font = "bold 54px Georgia, serif"; wrapLines(g, card.title, W - P * 2 - 150).slice(0, 2).forEach((l, i) => g.fillText(l, P, 135 + i * 58));
+  if (card.sub) { g.fillStyle = "#DDE6D3"; g.font = "26px Calibri, Arial, sans-serif"; g.fillText(card.sub, P, 196); }
+  if (logo) { const lh = 130, lw = lh * logo.w / logo.h; const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = logo.data; }); g.drawImage(im, W - P - lw, 40, lw, lh); }
+  items.forEach(it => {
+    if (it.t === "h") { g.fillStyle = "#F6EBC8"; g.fillRect(P - 14, it.y - 36, W - P * 2 + 28, 56); g.fillStyle = "#1F3D14"; g.font = "bold 30px Georgia, serif"; g.fillText(it.text, P, it.y + 2); return; }
+    let yy = it.y; g.fillStyle = "#3F6212"; g.fillRect(P - 14, yy - 28, 7, (it.k ? 30 : 0) + it.lines.length * 46 + 8);
+    if (it.k) { g.font = "bold 22px Calibri, Arial, sans-serif"; g.fillStyle = "#3F6212"; g.fillText(it.k.toUpperCase(), P + 8, yy); yy += 38; } else yy += 4;
+    g.fillStyle = "#1F2A1A"; g.font = "bold 36px Georgia, serif"; it.lines.forEach((l, i) => g.fillText(l, P + 8, yy + i * 46));
+  });
+  g.fillStyle = "#7A8473"; g.font = "20px Calibri, Arial, sans-serif"; g.fillText(CHURCH_FULL_NAME, P, H - 40);
+  const blob = await new Promise(r => c.toBlob(r, "image/png")); return blob;
+}
+const fileSafe = t => (String(t).replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Schedule");
+function openShareDialog(head, options, build) {
+  const old = $("#mnDlg"); if (old) old.remove();
+  const canShare = typeof navigator.share === "function";
+  const el = document.createElement("div"); el.id = "mnDlg"; el.className = "mn-dlg";
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Share"><h3>📤 ${esc(head)}</h3><p>Choose the dates to share, then how to send them.</p>
+    <div class="ops"><button type="button" class="mn-btn" data-all>Select all</button><button type="button" class="mn-btn" data-none>None</button></div>
+    <div class="lst">${options.map(o => `<label><input type="checkbox" value="${esc(o.id)}" ${o.on ? "checked" : ""}> ${esc(o.label)}</label>`).join("")}</div>
+    <div class="fmt"><label><input type="radio" name="mnShFmt" value="text" checked> 📝 Text</label><label><input type="radio" name="mnShFmt" value="image"> 🖼 Image</label></div>
+    <div class="act"><button type="button" class="mn-btn" data-cancel>Close</button><button type="button" class="mn-btn" data-copy>📋 Copy text</button><button type="button" class="mn-btn" data-dl>⬇ Download image</button>${canShare ? '<button type="button" class="mn-btn primary" data-share>📤 Share…</button>' : ""}</div>
+    <p class="msg" style="min-height:1em"></p></div>`;
+  document.body.appendChild(el);
+  const msg = t => { $(".msg", el).textContent = t; };
+  const fmt = () => $("input[name=mnShFmt]:checked", el).value;
+  const sync = () => { const im = fmt() === "image"; $("[data-copy]", el).hidden = im; $("[data-dl]", el).hidden = !im; }; sync();
+  el.addEventListener("change", sync);
+  el.addEventListener("click", async e => {
+    if (e.target === el || e.target.closest("[data-cancel]")) return el.remove();
+    if (e.target.closest("[data-all]")) return $$(".lst input", el).forEach(i => i.checked = true);
+    if (e.target.closest("[data-none]")) return $$(".lst input", el).forEach(i => i.checked = false);
+    const act = ["copy", "dl", "share"].find(a => e.target.closest(`[data-${a}]`)); if (!act) return;
+    const ids = $$(".lst input:checked", el).map(i => i.value); if (!ids.length) return msg("Choose at least one date.");
+    const cards = build(ids); const text = cardsToText(cards); const name = fileSafe(cards[0].title);
+    try {
+      if (act === "copy") { try { await navigator.clipboard.writeText(text); } catch (_) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } msg("Copied ✓ — paste it into your group chat."); return; }
+      if (fmt() === "text") { await navigator.share({ title: cards[0].title, text }); msg("Shared ✓"); return; }
+      msg("Creating image…"); const files = []; for (let i = 0; i < cards.length; i++) files.push(new File([await cardToPng(cards[i])], `${cards.length > 1 ? fileSafe(cards[i].title) : name}.png`, { type: "image/png" }));
+      if (act === "share" && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: cards[0].title }); msg("Shared ✓"); return; }
+      files.forEach((f, i) => setTimeout(() => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 350)); msg(act === "share" ? "Your device can't share images directly — downloaded instead." : "Downloaded ✓");
+    } catch (err) { msg(err && err.name === "AbortError" ? "" : "Could not share: " + (err.message || err)); }
+  });
+}
+function dateRowsOf(d) { return curRoles().map(r => [r.name, r.type === "text" ? (((d.text || {})[r.id]) || "") : ((d.assign || {})[r.id] || []).map(id => memberById(id)).filter(Boolean).map(x => x.name).join(", ")]).filter(([, v]) => v); }
+function shareSchedule() {
+  if (!cur) return; const ds = sortedDates(); if (!ds.length) { setStatus("Add a date first"); return; } const today = fmtISO(new Date());
+  openShareDialog("Share schedule", ds.map(d => ({ id: d.id, label: longDate(d.date) + (d.label ? " — " + d.label : ""), on: d.date >= today })), ids => ds.filter(d => ids.includes(d.id)).map(d => ({ kicker: roster.church || CHURCH_FULL_NAME, title: longDate(d.date), sub: cur.title || cur.name || "", sections: [{ rows: dateRowsOf(d) }] })));
+}
+function shareMember(m, rows) {
+  const today = fmtISO(new Date()); const keys = []; const by = {};
+  rows.forEach(r => { const k = r.date + "|" + r.kind; if (!by[k]) { by[k] = { date: r.date, kind: r.kind, tasks: [] }; keys.push(k); } by[k].tasks.push(r.task); });
+  if (!keys.length) { alert("This member has no assignments yet."); return; }
+  const head = k => longDate(by[k].date) + " · " + (by[k].kind === "friday" ? "Friday service" : "Music");
+  openShareDialog("Share " + m.name + "'s schedule", keys.map(k => ({ id: k, label: head(k) + " — " + by[k].tasks.join(", "), on: by[k].date >= today })), ids => [{ kicker: roster.church || CHURCH_FULL_NAME, title: m.name, sub: "My assignments", sections: keys.filter(k => ids.includes(k)).map(k => ({ heading: head(k), rows: by[k].tasks.map(t => [t, ""]) })) }]);
 }
 
 /* ---------- by member: where is each person involved ---------- */
@@ -493,8 +609,9 @@ function renderByMember() {
     return `<section class="mn-whocol ${kind}"><h3><span class="k ${kind}">${title}</span> <small>${u.length} upcoming</small></h3>` +
       `<h4 class="mn-gh">Upcoming</h4>${tbl(u)}` + (p.length ? `<h4 class="mn-gh">Earlier</h4>${tbl(p)}` : "") + `</section>`;
   };
-  out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked</span><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
+  out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked</span><button type="button" class="mn-btn" id="mnWhoShare">📤 Share</button><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
     `<div class="mn-whogrid">${col("music", "🎵 Music schedule")}${col("friday", "✝ Friday service")}</div>`;
+  $("#mnWhoShare").onclick = () => shareMember(m, rows);
   $("#mnWhoPrint").onclick = () => {
     const sh = $("#mnPrintSheet"); sh.className = "who";
     const pc = (kind, title) => { const mine = rows.filter(r => r.kind === kind); const l = mine.filter(r => r.date >= today); return `<div class="pc"><h3>${title}</h3>${tbl(l.length ? l : mine)}</div>`; };
@@ -519,7 +636,7 @@ onAuthStateChanged(auth, async u => {
   $("#mnChurch").value = roster.church;
   gate.hidden = true; $("#mnApp").hidden = false;
   $("#mnNewStart").value = monthKey; $("#mnAddMonth").value = monthKey;
-  $("#mnPptx").addEventListener("click", openPptxDialog); $("#mnWho").addEventListener("change", renderByMember); wireTabs(); wireMembers(); wireGrid(); wireSaved(); renderMembers();
+  $("#mnPptx").addEventListener("click", openPptxDialog); $("#mnShare").addEventListener("click", shareSchedule); $("#mnWho").addEventListener("change", renderByMember); wireTabs(); wireMembers(); wireGrid(); wireSaved(); renderMembers();
   await loadSaved(); showTab("saved");
   window.addEventListener("beforeunload", () => { if (queueSave.dirty && queueSave.dirty.size) flush(); });
 });
