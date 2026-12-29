@@ -176,3 +176,9 @@ CHORDIO v3.27 - PowerPoint preview and editor
 - First page shows the church name (Church name field; default Jesus First Christian Ministries - Sector 7).
 - Picture backgrounds (built-in art, or your own photo) for Testimony, Service Announcement, Prayer Meeting, Additional Announcement, Tithes and Offering, Closing Prayer.
 - Prayer Meeting slide shows the date and "MONDAY · ONLINE / FACE TO FACE" below the title.
+
+CHORDIO v3.28 - Print date picker, Prayer Meeting schedule, member vacation
+- Print on Music, Friday and Prayer schedules (also the Print button in Saved schedules) first asks which dates to include (All / None / Upcoming / by month), then Print or Export PDF.
+- New schedule type: Prayer meeting (Mondays). Each date is Face to face or Online (alternating by default), tasks follow the reference sheet (Opening Prayer, Exhortation, Worship Leader, Prayer 1-6, Closing Prayer), saved / edited / duplicated like the others, prints on one page in the same layout as PRAYER_MEETING_SCHEDULE.xlsx. Auto-fill rotates everyone in order, each prayer row one step ahead of the one above.
+- Members & tasks redesigned: member list on the left, one detail panel on the right (1 Details, 2 Tasks, 3 Vacation). Vacation dates make a member unavailable: greyed out in the lists, skipped by Auto-fill and by the sequence, shown in red if already scheduled.
+- By member now has Music, Friday and Prayer meeting columns.
