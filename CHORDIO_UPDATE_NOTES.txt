@@ -190,3 +190,11 @@ v3.29 - Start in Multi Screen, Admin/Home button, readable Add Song editor
 - Multi Screen "+ New song..." opens the Add Song editor.
 - Add Song: lyrics and chords stay readable (dark field, light lyrics, amber chords) in every state, including focus (css/chordio-editor-fix.css).
 - Service worker cache v35.
+
+v3.30 - Mobile version (phones up to 820px wide)
+- Dashboard: bottom navigation (Home, Songs, + Add, Services, More). "More" holds Import, Musician tools, Settings, Ministry Schedule (admin) and Log out.
+- Song page: bottom control bar - Back, Key -/+, Text size A-/A+, and Auto-scroll with speed slider. The screen stays awake while reading.
+- Ministry Schedule and Settings fit the phone width (tabs swipe sideways, larger touch targets).
+- Inputs use 16px text so the phone does not zoom in when typing.
+- Phones open on Home (the Multi Screen is for computer/tablet); tablets and computers still start in the Multi Screen.
+- Files: css/chordio-mobile.css, js/chordio-mobile.js. Service worker cache v36.

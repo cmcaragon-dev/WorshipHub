@@ -7,7 +7,7 @@
  *  - Bump VERSION on every release. The old caches are deleted and the open pages are told to reload.
  *  - Installing never fails because one file is missing; each file is stored on its own.
  */
-const VERSION = 'v35';
+const VERSION = 'v36';
 const CACHE = 'chordio-shell-' + VERSION;
 const RUNTIME = 'chordio-runtime-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -37,6 +37,8 @@ const SHELL = [
   "./js/ministry-deck.js",
   "./js/chordio-start.js",
   "./css/chordio-editor-fix.css",
+  "./css/chordio-mobile.css",
+  "./js/chordio-mobile.js",
   "./js/ministry-link.js",
   "./css/chordio-multiscreen-control-v2.css",
   "./css/chordio-multiscreen-v2.css",
