@@ -756,7 +756,14 @@ async function load(){
 
         if(!found){
             document.getElementById("stage")?.replaceChildren(Object.assign(document.createElement("div"),{className:"empty",textContent:"Song could not be loaded."}));
-            updateCounter(); loading=false; return false;
+            updateCounter(); loading=false;
+            // Started from the app start page: still open the Multi Screen so the
+            // user can pick songs / a service from the library.
+            if(params.get("multiScreenStart")==="1"){
+                try{localStorage.setItem("presentationMode","service");}catch(_){}
+                setTimeout(()=>{try{multiScreenOpenControl();renderMultiScreenControl();}catch(e){console.warn("Unable to auto-open Multi-Screen:",e);}},150);
+            }
+            return false;
         }
         transposeSteps=Number(song.transpose||0);
         render();

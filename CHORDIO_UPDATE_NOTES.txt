@@ -182,3 +182,11 @@ CHORDIO v3.28 - Print date picker, Prayer Meeting schedule, member vacation
 - New schedule type: Prayer meeting (Mondays). Each date is Face to face or Online (alternating by default), tasks follow the reference sheet (Opening Prayer, Exhortation, Worship Leader, Prayer 1-6, Closing Prayer), saved / edited / duplicated like the others, prints on one page in the same layout as PRAYER_MEETING_SCHEDULE.xlsx. Auto-fill rotates everyone in order, each prayer row one step ahead of the one above.
 - Members & tasks redesigned: member list on the left, one detail panel on the right (1 Details, 2 Tasks, 3 Vacation). Vacation dates make a member unavailable: greyed out in the lists, skipped by Auto-fill and by the sequence, shown in red if already scheduled.
 - By member now has Music, Friday and Prayer meeting columns.
+
+v3.29 - Start in Multi Screen, Admin/Home button, readable Add Song editor
+- The app now starts in the Multi Screen (js/chordio-start.js). It opens even if the first song cannot be loaded.
+- New gold "Admin / Home" button at the top-left of the Multi Screen goes to index.html (Home stays for the session).
+- Settings > Start page: tick/untick "Start in Multi Screen" to choose the start page.
+- Multi Screen "+ New song..." opens the Add Song editor.
+- Add Song: lyrics and chords stay readable (dark field, light lyrics, amber chords) in every state, including focus (css/chordio-editor-fix.css).
+- Service worker cache v35.

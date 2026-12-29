@@ -1,0 +1,30 @@
+/* Add Song / Edit Song editor: lyrics and chords must always be readable.
+   Some older style layers turned the focused lyric box white while its text stayed pale. This loads last and wins. */
+html body #songEditorPanel .editor-lyric-input,
+html body #songEditorPanel .editor-lyric-input:hover,
+html body #songEditorPanel .editor-lyric-input:focus,
+html body #songEditorPanel .editor-lyric-input:active,
+html body #songEditorPanel .editor-lyric-input:-webkit-autofill{
+  background:#0f1722!important;background-image:none!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;caret-color:#2dd4bf!important;
+}
+html body #songEditorPanel .editor-chord-input,
+html body #songEditorPanel .editor-chord-input:hover,
+html body #songEditorPanel .editor-chord-input:focus,
+html body #songEditorPanel .editor-chord-input:active,
+html body #songEditorPanel .editor-chord-input:-webkit-autofill{
+  background:#161208!important;background-image:none!important;color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important;caret-color:#fbbf24!important;
+}
+html body #songEditorPanel .editor-lyric-input:focus,
+html body #songEditorPanel .editor-chord-input:focus{border-color:#2dd4bf!important;box-shadow:0 0 0 3px rgba(45,212,191,.28)!important;outline:none!important}
+html body #songEditorPanel .editor-lyric-input::placeholder{color:#94a3b8!important;-webkit-text-fill-color:#94a3b8!important;opacity:1!important}
+html body #songEditorPanel .editor-chord-input::placeholder{color:#b99a4a!important;-webkit-text-fill-color:#b99a4a!important;opacity:1!important}
+html body #songEditorPanel .editor-lyric-input::selection{background:#2dd4bf;color:#06201c}
+html body #songEditorPanel .editor-chord-input::selection{background:#fbbf24;color:#241a00}
+/* the other fields of the form keep dark background + light text when clicked */
+html body #songEditorPanel .song-editor-meta input:focus,
+html body #songEditorPanel .song-editor-meta select:focus,
+html body #songEditorPanel .editor-section-number:focus,
+html body #songEditorPanel select:focus{background-color:#111b29!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;border-color:#2dd4bf!important;box-shadow:0 0 0 3px rgba(45,212,191,.28)!important;outline:none!important}
+html body #songEditorPanel .song-editor-meta input,
+html body #songEditorPanel .song-editor-meta select{-webkit-text-fill-color:#f1f5f9}
+html body #songEditorPanel .song-editor-meta input::placeholder{-webkit-text-fill-color:#94a3b8}
