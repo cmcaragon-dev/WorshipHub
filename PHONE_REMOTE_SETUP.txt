@@ -1,0 +1,19 @@
+CHORDIO PHONE REMOTE
+
+Needs: the app hosted on an https address, and internet on both the laptop and the phone.
+
+USE
+1. Laptop: sign in, open the Multi Screen (from a Service Planner) and keep it open.
+2. Laptop: press "Phone remote" at the top to see the address (it ends in /remote/index.html).
+3. Phone: open that address, sign in with the SAME account, tap "Install app".
+   iPhone: Safari > Share > Add to Home Screen.
+
+FIREBASE RULE (only if you see "Blocked by database rules")
+Firebase Console > Firestore Database > Rules. Add this inside
+"match /databases/{database}/documents { ... }" and keep your other rules. Then Publish.
+
+    match /users/{userId}/remote/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+Only you can see or control your own Multi Screen.

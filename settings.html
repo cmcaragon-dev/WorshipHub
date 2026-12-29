@@ -115,7 +115,7 @@
   <section class="settings-help-grid" aria-label="Start page">
     <article class="settings-help-card"><span class="settings-help-icon">🖥</span><div><h3>Start page</h3><p><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="startInMulti"> Open CHORDIO in the Multi Screen (use the “🏠 Admin / Home” button there to reach this dashboard)</label></p></div></article>
   </section>
-  <script>(function(){var c=document.getElementById("startInMulti");if(!c)return;c.checked=localStorage.getItem("chordio-start-mode")!=="home";c.addEventListener("change",function(){localStorage.setItem("chordio-start-mode",c.checked?"multi":"home");});})();</script>
+  <script>(function(){var c=document.getElementById("startInMulti");if(!c)return;c.checked=localStorage.getItem("chordio-start-mode")==="multi";c.addEventListener("change",function(){localStorage.setItem("chordio-start-mode",c.checked?"multi":"home");});})();</script>
   <section class="settings-help-grid" aria-label="Settings help">
     <article class="settings-help-card"><span class="settings-help-icon">🎵</span><div><h3>Song permissions</h3><p>Add Song and Edit Song access are managed by an administrator. If a control is unavailable, ask your administrator to review your account.</p></div></article>
     <article class="settings-help-card"><span class="settings-help-icon">📋</span><div><h3>Service Planner tip</h3><p>Choose the key for each song inside the Service Planner, then save the key before opening the Song Page or Multi-Screen.</p></div></article>

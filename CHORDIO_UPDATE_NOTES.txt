@@ -198,3 +198,11 @@ v3.30 - Mobile version (phones up to 820px wide)
 - Inputs use 16px text so the phone does not zoom in when typing.
 - Phones open on Home (the Multi Screen is for computer/tablet); tablets and computers still start in the Multi Screen.
 - Files: css/chordio-mobile.css, js/chordio-mobile.js. Service worker cache v36.
+
+v3.31 - Home after login, phone layout for Multi Screen, Phone remote
+- Login now lands on Home. "Start in Multi Screen" in Settings is off unless you tick it.
+- Multi Screen on phones: bottom tabs (Songs, Lyrics, Screens, Library) and Prev / Black / Show / Next.
+- New installable remote app (remote/) to control the laptop's Multi Screen. See PHONE_REMOTE_SETUP.txt.
+- Fixed: the Restore button in the Multi Screen toolbar did nothing. Black / Logo now stay on after an automatic re-sync.
+- Service worker cache v37.
+- Opening the Multi Screen no longer shows the Song Page first; a loading screen covers it (service worker v38).

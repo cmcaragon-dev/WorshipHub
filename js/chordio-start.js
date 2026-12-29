@@ -1,11 +1,11 @@
-/* Start the app in the Multi Screen. The Home page (index.html) is reached with the "Admin / Home" button there
-   (index.html?home=1). Loaded first in index.html so the redirect happens before the dashboard draws. */
+/* After login the app opens on the Home page (index.html). The Multi Screen opens first only when the user
+   ticks "Open CHORDIO in the Multi Screen" in Settings. Loaded first in index.html. */
 (function () {
   try {
     var p = new URLSearchParams(location.search);
     if (p.has("home") || location.hash || p.has("nostart")) { sessionStorage.setItem("chordio-home", "1"); return; } // came for the dashboard (or a #link such as #new-song)
     if (sessionStorage.getItem("chordio-home") === "1") return;                  // already chose Home during this visit
-    if (localStorage.getItem("chordio-start-mode") === "home") return;           // setting: start on Home
+    if (localStorage.getItem("chordio-start-mode") !== "multi") return;          // Home is the default; Multi Screen only if ticked in Settings
     if (window.parent !== window) return;
     if (window.matchMedia && window.matchMedia("(max-width:820px)").matches) return;                  // phones: the Multi Screen is a desktop/tablet tool, start on Home                                        // never inside an iframe
     var id = "", sid = localStorage.getItem("currentServiceId") || "";

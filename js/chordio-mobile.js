@@ -44,6 +44,7 @@
     var box=$("#cmRows");if(!box)return;box.textContent="";
     var n=$("#userName");var w=$("#cmWho");if(w)w.textContent=(n&&n.textContent.trim())||"—";
     box.append(
+      row("📱","Phone remote","Control the Multi Screen on your laptop",function(){location.href="remote/index.html"}),
       row("🔗","Import song","From a chord page link",function(){click("#importSongBtn")}),
       row("🎚️","Musician tools","Metronome, tuner and more",function(){var l=$(".cxt-launcher");if(l){l.style.setProperty("display","inline-flex","important");l.click();l.style.removeProperty("display")}}),
       row("⚙️","Settings","Account, permissions, start page",function(){click("#settingsBtn")})

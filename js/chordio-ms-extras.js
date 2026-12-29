@@ -1,16 +1,12 @@
 /* CHORDIO Multi-Screen control extras.
    Adds nothing to the song data. It only:
-   - sends the same keyboard shortcuts the control already understands (the buttons in #msTransport)
+   - makes the B / L / R keys press Black, Logo and Restore
    - mirrors the current song / part into the "Now showing" readout
    - tags song-part buttons (verse, chorus, bridge...) so they can be color coded
    - shows a clock. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
-
-  function press(key) {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true }));
-  }
 
   var blackEl;
   function setBlack(mode) {
@@ -27,9 +23,8 @@
   }
 
   document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('#msTransport button') : null;
+    var b = e.target.closest ? e.target.closest('#msTransport button, #ewOutputs button') : null;
     if (!b) return;
-    if (b.dataset.msKey) { e.preventDefault(); press(b.dataset.msKey); }
     if (b.dataset.msBlack) setBlack(b.dataset.msBlack);
   });
 
@@ -38,7 +33,8 @@
     var t = e.target && e.target.tagName;
     if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
     var k = String(e.key || '').toLowerCase();
-    if (k === 'b') setBlack('on'); else if (k === 'l') setBlack('logo'); else if (k === 'r') setBlack('off');
+    var sel = k === 'b' ? '#multiBlackAll' : k === 'l' ? '#multiLogoAll' : k === 'r' ? '[data-ms-black="off"]' : '';
+    var btn = sel && $(sel); if (btn) { e.preventDefault(); btn.click(); }
   });
 
   function partKind(label) {

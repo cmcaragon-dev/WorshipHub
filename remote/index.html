@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Remote">
+<title>CHORDIO Remote</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+<header>
+  <div><h1>CHORDIO Remote</h1><p id="status" role="status">Starting…</p></div>
+  <button type="button" id="install">Install app</button>
+</header>
+<p id="help" hidden></p>
+
+<form id="login" hidden>
+  <p>Sign in with the same account as your laptop.</p>
+  <label>Email<input type="email" id="email" autocomplete="username" required></label>
+  <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+  <button type="submit">Sign in</button>
+  <p id="loginError" role="alert"></p>
+</form>
+
+<main id="remote" hidden>
+  <section id="now">
+    <button type="button" id="songButton" aria-haspopup="true"><strong id="songName">—</strong><span id="songPos">Songs</span></button>
+    <div id="parts"></div>
+    <div id="lyrics"><div id="lines"></div><div id="upNext"></div></div>
+  </section>
+  <footer>
+    <div class="screen">
+      <button type="button" data-cmd="black">Black</button>
+      <button type="button" data-cmd="logo">Logo</button>
+      <button type="button" data-cmd="show">Show words</button>
+    </div>
+    <div class="move">
+      <button type="button" data-cmd="prev">Previous</button>
+      <button type="button" data-cmd="next">Next</button>
+    </div>
+    <button type="button" id="signOut">Sign out</button>
+  </footer>
+</main>
+
+<div id="songSheet" hidden><div><h2>Songs</h2><ol id="songList"></ol><button type="button" id="closeSongs">Close</button></div></div>
+<script type="module" src="remote.js"></script>
+</body>
+</html>

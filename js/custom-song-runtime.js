@@ -1712,8 +1712,12 @@ function multiScreenMessage(){
     const screenSong=song?{...song,originalKey:occurrenceOriginalKey,serviceKey:occurrenceServiceKey,key:occurrenceServiceKey,transpose:serviceKeyTransposeSteps(occurrenceOriginalKey,occurrenceServiceKey),sections:normalizeSections(song.sections)}:null;
     return {type:"chordio-multiscreen-state",heartbeatAt:Date.now(),song:screenSong,serviceName:service?.name||"",serviceIndex:qIndex,serviceSongs:queue.map(x=>({...x.item,presentation:x.type==="presentation",presentationSlide:x.type==="presentation"?x.item.presentationSlide:null})),sectionIndex:multiScreenCurrentSection,modes:{...multiScreenModes},enabled:{...multiScreenEnabled},backgroundModes:{...multiScreenBackgroundModes},background:{...multiScreenBackground},songBackground:getMultiScreenSongBackground(screenSong),serviceSlidesBackground:getMultiServiceSlidesBackground(),layout:getPresentationLayout(),lyricsSettings:getMultiLyricsSettings(),lyricsOverrides:getMultiLyricsOverrides(),activePageSlide:multiActivePageSlide};
 }
+// Black / Logo must survive automatic re-syncs (screen wake, cloud refresh); any deliberate action clears it.
+let multiScreenHold={black:false,logo:false};
 function multiScreenBroadcast(extra={}){
-    const message={...multiScreenMessage(),...extra};
+    if("black" in extra||"logo" in extra)multiScreenHold={black:!!extra.black,logo:!!extra.logo};
+    else if(!extra.resync)multiScreenHold={black:false,logo:false};
+    const message={...multiScreenMessage(),...multiScreenHold,...extra};
     try{multiScreenChannel?.postMessage(message);}catch(_){}
     try{localStorage.setItem("chordioMultiScreenState",JSON.stringify(message));Object.keys(multiScreenWindows||{}).forEach(k=>{try{localStorage.setItem(`chordioMultiScreenOutputState:${k}`,JSON.stringify({...message,display:String(k)}));}catch(_){}});}catch(_){}
     Object.values(multiScreenWindows).forEach(w=>{try{if(w&&!w.closed)w.postMessage(message,"*");}catch(_){} });
@@ -3404,6 +3408,8 @@ window.chordioMsApi={
     },
     async select(i){return selectMultiScreenQueueEntry(i);},
     queueIndex:()=>multiScreenQueueIndex,
+    screenState:()=>multiScreenHold.black?"black":multiScreenHold.logo?"logo":"live",
+    partLines(i){const e=multiScreenVisibleSections()[i];return e?getMultiLyricsForSection(e.section,e.item?.id).map(String):[];},
     refresh(){renderMultiScreenControl();multiScreenBroadcast({});},
     async assignBackground(value,queueIndex){return chordioAssignBackground(value,queueIndex);}
 };
@@ -3463,7 +3469,7 @@ function initMultiScreen(){
         document.getElementById("multiAddSongCancel")?.addEventListener("click",closeMultiAddSong);
         document.getElementById("multiAddSongSearch")?.addEventListener("input",renderMultiAddSongList);
         document.getElementById("multiAddSongModal")?.addEventListener("click",e=>{if(e.target.id==="multiAddSongModal")closeMultiAddSong();});
-        document.getElementById("multiOpenAll")?.addEventListener("click",multiScreenOpenAll);document.getElementById("multiBlackAll")?.addEventListener("click",multiScreenBlackAll);document.getElementById("multiLogoAll")?.addEventListener("click",multiScreenLogoAll);document.getElementById("multiCloseAll")?.addEventListener("click",multiScreenCloseAll);
+        document.getElementById("multiOpenAll")?.addEventListener("click",multiScreenOpenAll);document.getElementById("multiBlackAll")?.addEventListener("click",multiScreenBlackAll);document.getElementById("multiLogoAll")?.addEventListener("click",multiScreenLogoAll);document.getElementById("multiCloseAll")?.addEventListener("click",multiScreenCloseAll);document.querySelector('[data-ms-black="off"]')?.addEventListener("click",()=>multiScreenBroadcast({black:false,logo:false}));
         document.getElementById("multiPreviewSong")?.addEventListener("click",()=>multiScreenBroadcast({sectionIndex:multiScreenCurrentSection}));
         ["multiLyricsSpacing","multiLyricsVertical","multiLyricsFontPx","multiLyricsAlign","multiLyricsFontFamily","multiLyricsColor","multiLyricsLetterSpacing"].forEach(id=>document.getElementById(id)?.addEventListener("input",()=>{
     // Do not re-sync form controls while the user is editing. Reassigning
