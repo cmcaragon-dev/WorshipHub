@@ -1,4 +1,4 @@
-/* Service checklist, song last-used badge, quick key picker */
+/* Song last-used badge, quick key picker */
 #cpHome{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 14px}
 #cpHome[hidden]{display:none}
 .cp-card{background:var(--cx-surface,#121722);border:1px solid var(--cx-line,rgba(255,255,255,.1));border-radius:16px;padding:14px 16px;color:var(--cx-text,#e9eef8)}
@@ -6,18 +6,6 @@
 .cp-warn{border-color:rgba(251,191,36,.45)}.cp-warn small{color:#fbbf24}
 .cp-warn b{display:block;margin-bottom:6px}
 .cp-warn ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cp-warn li{display:flex;justify-content:space-between;gap:10px;font-size:14px}.cp-warn li em{font-style:normal;color:#fbbf24;font-size:12px;white-space:nowrap}
-.cp-check{margin:6px 0}
-.cp-check-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.cp-check-h b{font-size:15px}.cp-check-h span{font-size:12px;font-weight:800;color:#22d3ee}
-.cp-check-h i{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}.cp-check-h i::after{content:"";position:absolute;inset:0;width:var(--p,0%);background:linear-gradient(90deg,#22d3ee,#22d3ee);border-radius:99px;transition:width .3s}
-.cp-check ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
-.cp-check li{display:flex;align-items:center;gap:6px;border-radius:10px;padding:2px 4px}
-.cp-check li:hover{background:rgba(255,255,255,.05)}
-.cp-check label{flex:1;display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;font-size:14px}
-.cp-check input[type=checkbox]{width:20px;height:20px;accent-color:#22d3ee;flex:none}
-.cp-check li.on span{opacity:.55;text-decoration:line-through}
-.cp-del{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.35;cursor:pointer}.cp-del:hover{opacity:1;background:rgba(248,113,113,.18);color:#fca5a5}
-.cp-add{display:flex;gap:8px}.cp-add input{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--cx-line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:inherit;padding:0 12px;font-size:14px}
-.cp-add button{width:42px;border:0;border-radius:10px;background:#22d3ee;color:#06201c;font-size:20px;font-weight:700;cursor:pointer}
 .cp-row{display:flex;gap:8px;margin-top:8px}
 .cp-btn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(34,211,238,.5);background:rgba(34,211,238,.12);color:inherit;font-weight:700;cursor:pointer}
 /* last used badge */
@@ -30,12 +18,5 @@ select.cp-key.cp-saved{box-shadow:0 0 0 2px #22d3ee}
 select.cp-key option{color:#111;background:#fff}
 
 html[data-cx-theme="light"] .cp-card{background:#fff;color:#172a3a;border-color:#dbe3ea}
-html[data-cx-theme="light"] .cp-add input{background:#f8fafc;border-color:#cbd5e1}
 @media (max-width:820px){html.cm-index #cpHome{grid-template-columns:1fr}}
 
-.cp-wrap{margin:10px 0;border:1px solid var(--cx-line,rgba(255,255,255,.1));border-radius:12px;padding:0 12px}
-.cp-wrap>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;list-style:none}
-.cp-wrap>summary::-webkit-details-marker{display:none}
-.cp-wrap>summary span{color:#22d3ee;font-size:12px;font-weight:800}
-.cp-wrap[open]>summary{border-bottom:1px solid var(--cx-line,rgba(255,255,255,.1));margin-bottom:6px}
-.cp-wrap .cp-check-h{display:none}

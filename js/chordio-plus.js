@@ -1,4 +1,4 @@
-/* CHORDIO plus: service checklist, song "last used", one-page band setlist.
+/* CHORDIO plus: song "last used", one-page band setlist.
    Uses window.chordioServicesApi (js/app.js). Runs on the Home page. */
 (function () {
   "use strict";
@@ -54,42 +54,6 @@
     });
   }
 
-  /* ---------- 1. checklist ---------- */
-  var DEFAULTS = ["Songs & keys confirmed", "Slides ready", "Band rehearsed", "Sound check", "Screens / projector tested"];
-  function itemsOf(s) {
-    if (Array.isArray(s.checklist)) return s.checklist;
-    return DEFAULTS.map(function (t, i) { return { id: "d" + i, t: t, done: false }; });
-  }
-  function find(id) { return services().filter(function (s) { return String(s.id) === String(id); })[0]; }
-  async function setItems(s, items) { s.checklist = items; if (api()) await api().save(); }
-  function checklistHtml(s) {
-    var it = itemsOf(s), done = it.filter(function (x) { return x.done; }).length;
-    return '<div class="cp-check" data-sid="' + esc(s.id) + '"><div class="cp-check-h"><b>✅ Service checklist</b><span>' + done + "/" + it.length + '</span><i style="--p:' + (it.length ? Math.round(done / it.length * 100) : 0) + '%"></i></div>' +
-      '<ul>' + it.map(function (x, i) { return '<li class="' + (x.done ? "on" : "") + '"><label><input type="checkbox" data-i="' + i + '"' + (x.done ? " checked" : "") + "> <span>" + esc(x.t) + '</span></label><button type="button" class="cp-del" data-del="' + i + '" aria-label="Remove">✕</button></li>'; }).join("") + "</ul>" +
-      '<form class="cp-add"><input type="text" placeholder="Add an item…" maxlength="60" aria-label="New checklist item"><button type="submit">＋</button></form></div>';
-  }
-  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".cp-check")) e.stopPropagation(); }, true);
-  document.addEventListener("keydown", function (e) { if (e.target.closest && e.target.closest(".cp-check")) e.stopPropagation(); }, true);
-  document.addEventListener("change", async function (e) {
-    var cb = e.target.closest && e.target.closest(".cp-check input[type=checkbox]"); if (!cb) return;
-    var box = cb.closest(".cp-check"), s = find(box.getAttribute("data-sid")); if (!s) return;
-    var items = itemsOf(s).map(function (x) { return { id: x.id, t: x.t, done: x.done }; }); items[+cb.getAttribute("data-i")].done = cb.checked;
-    await setItems(s, items); renderAllChecklists();
-  });
-  document.addEventListener("click", async function (e) {
-    var del = e.target.closest && e.target.closest(".cp-del"); if (!del) return;
-    var s = find(del.closest(".cp-check").getAttribute("data-sid")); if (!s) return;
-    var items = itemsOf(s).filter(function (x, i) { return i !== +del.getAttribute("data-del"); });
-    await setItems(s, items); renderAllChecklists();
-  });
-  document.addEventListener("submit", async function (e) {
-    var f = e.target.closest && e.target.closest(".cp-add"); if (!f) return; e.preventDefault();
-    var inp = $("input", f), v = inp.value.trim(); if (!v) return;
-    var s = find(f.closest(".cp-check").getAttribute("data-sid")); if (!s) return;
-    var items = itemsOf(s).map(function (x) { return { id: x.id, t: x.t, done: x.done }; }); items.push({ id: "c" + Date.now(), t: v, done: false });
-    await setItems(s, items); renderAllChecklists();
-  });
-
   /* ---------- 4. one-page band setlist ---------- */
   function setlistHtml(s) {
     var d = dateOf(s), songs = (s.songs || []);
@@ -123,12 +87,12 @@
   /* ---------- rendering ---------- */
   function renderHome() {
     var dash = $("#cqHome") || $(".dashboard"); if (!dash) return;
-    var box = $("#cpHome"); if (!box) { box = document.createElement("section"); box.id = "cpHome"; box.setAttribute("aria-label", "Service preparation"); dash.insertAdjacentElement("afterend", box); }
+    var box = $("#cpHome"); if (!box) { box = document.createElement("section"); box.id = "cpHome"; box.setAttribute("aria-label", "Next service"); dash.insertAdjacentElement("afterend", box); }
     var s = nextService(); if (!s) { box.hidden = true; return; }
     var m = usageMap(), warn = (s.songs || []).filter(function (x) { var u = m[String(x.id || "")]; if (!u || !u.last) return false; /* ignore this service's own date */ var n = dayDiff(dateOf(s) || today(), u.last); return n > 0 && n <= 14; });
     var warnHtml = warn.length ? '<div class="cp-card cp-warn"><small>Song usage</small><b>Used in the last 2 weeks</b><ul>' + warn.map(function (x) { var u = m[String(x.id)]; return "<li><span>" + esc(x.title) + "</span><em>" + esc(ago(dayDiff(today(), u.last))) + (u.lastName ? " · " + esc(u.lastName) : "") + "</em></li>"; }).join("") + "</ul></div>" : "";
     box.hidden = false;
-    box.innerHTML = '<div class="cp-card">' + '<small>' + esc(s.name || "Service") + " · " + esc(dateOf(s) ? nice(dateOf(s)) : "No date") + "</small>" + checklistHtml(s) +
+    box.innerHTML = '<div class="cp-card">' + '<small>' + esc(s.name || "Service") + " · " + esc(dateOf(s) ? nice(dateOf(s)) : "No date") + "</small>" + 
       '<div class="cp-row"><button type="button" class="cp-btn" data-cp-setlist="' + esc(s.id) + '">🎼 Print band setlist</button></div></div>' + warnHtml;
   }
   function renderPlanner() {
@@ -136,17 +100,13 @@
       var s = find(el.getAttribute("data-service-id")); if (!s) return;
       var bar = $(".service-action-bar", el); if (!bar) return;
       if (!$("[data-cp-setlist]", bar)) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-cp-setlist", s.id); b.textContent = "🎼 Band setlist"; bar.appendChild(b); }
-      var w = $(".cp-wrap", el), open = !!(w && w.open), it = itemsOf(s), dn = it.filter(function (x) { return x.done; }).length;
-      var h = '<details class="cp-wrap"' + (open ? " open" : "") + '><summary>✅ Service checklist <span>' + dn + "/" + it.length + "</span></summary>" + checklistHtml(s) + "</details>";
-      if (w) { w.outerHTML = h; } else { var hint = $(".service-song-hint", el); (hint || bar).insertAdjacentHTML(hint ? "beforebegin" : "afterend", h); }
     });
   }
-  function renderAllChecklists() { renderHome(); renderPlanner(); }
   function renderAll() { renderHome(); renderPlanner(); paintUsage(); }
 
   function init() {
     var t, sched = function () { clearTimeout(t); t = setTimeout(renderAll, 200); };
-    ["#serviceList", "#songGrid"].forEach(function (sel) { var el = $(sel); if (el && window.MutationObserver) new MutationObserver(function (muts) { if (muts.every(function (m) { return m.target.closest && m.target.closest(".cp-check"); })) return; sched(); }).observe(el, { childList: true }); });
+    ["#serviceList", "#songGrid"].forEach(function (sel) { var el = $(sel); if (el && window.MutationObserver) new MutationObserver(function () { sched(); }).observe(el, { childList: true }); });
     window.addEventListener("pageshow", sched);
     var n = 0, iv = setInterval(function () { renderAll(); if (++n > 20 || services().length) { if (services().length) clearInterval(iv); } }, 600);
   }

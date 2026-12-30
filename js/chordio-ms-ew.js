@@ -72,7 +72,6 @@ function build(){
    <div class="ew-grp" id="ewOutputs"></div>
    <input type="file" id="ewImportFile" accept=".json,application/json,.chordio-service" hidden>`;
   const head=$(".multi-screen-head",root);head.insertAdjacentElement("afterend",tb);
-  {const brand=$(".multi-screen-head-brand",head)||head;if(!$(".ew-home",head)){const h=document.createElement("a");h.className="ew-home";h.href="index.html?home=1";h.title="Go to the Home page / Admin";h.innerHTML="🏠 Admin / Home";h.addEventListener("click",()=>{try{sessionStorage.setItem("chordio-home","1");}catch(_){}});brand.appendChild(h);}}
   const grp=$("#msTransport .ms-group");if(grp)$("#ewOutputs",tb).appendChild(grp);
   tb.addEventListener("click",onToolbar);
   $("#ewName",tb).addEventListener("click",renameDialog);

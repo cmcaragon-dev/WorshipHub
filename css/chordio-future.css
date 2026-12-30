@@ -72,7 +72,6 @@ html body .chordio-name-accent{background:var(--au-grad);-webkit-background-clip
 }
 /* ---------- Buttons ---------- */
 @media screen{
-  html body .open-song,html body button.primary,html body .settings-primary,html body .cq-btns button:first-child,html body .cp-add button{
     background:var(--au-grad)!important;color:#04121a!important;border:0!important;border-radius:12px!important;font-weight:800!important;letter-spacing:.01em;
     box-shadow:0 8px 24px -8px rgba(99,102,241,.6)!important;transition:transform .15s,box-shadow .2s,filter .2s}
   html body .open-song:hover,html body button.primary:hover,html body .settings-primary:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 12px 30px -8px rgba(34,211,238,.55)!important}
@@ -118,7 +117,6 @@ html body .settings-metric strong,html body .permission-state,html body .setting
   html body #multiScreenControl#multiScreenControl.ew .ew-song .ew-add,html body #multiScreenControl#multiScreenControl.ew .ew-add{background:var(--au-grad)!important;color:#04121a!important;border:0!important;font-weight:800}
   html body #multiScreenControl#multiScreenControl.ew .multi-service-song{border-radius:12px!important;margin:4px 6px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(165,180,255,.12)!important}
   html body #multiScreenControl#multiScreenControl.ew .multi-section-head{background:rgba(255,255,255,.03)!important}
-  html body #multiScreenControl#multiScreenControl.ew .ew-home{background:var(--au-grad)!important;color:#04121a!important}
 }
 /* ---------- Mobile bottom bar / phone ---------- */
 @media (max-width:820px){
@@ -190,8 +188,6 @@ html body #multiScreenControl#multiScreenControl.ew td:last-child{background:tra
 /* ===== Home: tidy new cards ===== */
 html body .song-card .open-song{background:var(--au-grad)!important;color:#04121a!important}
 html[data-cx-theme="light"] body .song-card .open-song{color:#fff!important}
-#cpHome .cp-check ul{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px 16px}
-#cpHome .cp-check label{min-height:36px}
 .dashboard .card .number{font-family:var(--cx-font)!important;font-variant-numeric:tabular-nums}
 
 html body #songGrid .song-card .open-song{background:var(--au-grad)!important}

@@ -23,13 +23,21 @@ const PM_TITLE = "Prayer Meeting Schedule - Sector 7", PM_NOTE = "*EVERY MONDAY 
 roster.proles = prayerRoles();
 const KINDS = { music: { label: "Music ministry", dow: 0, icon: "🎵" }, friday: { label: "Friday service", dow: 5, icon: "✝" }, prayer: { label: "Prayer meeting", dow: 1, icon: "🙏" } };
 const kindOf = o => (o && KINDS[o.kind] ? o.kind : "music");
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const customTypes = () => roster.types || [];
+/* put the user's own schedule types next to the three built-in ones */
+function registerTypes() {
+  Object.keys(KINDS).forEach(k => { if (KINDS[k].custom) delete KINDS[k]; });
+  customTypes().forEach(t => { KINDS[t.id] = { label: t.label, icon: t.icon || "📌", dow: Number(t.dow) || 0, custom: true }; });
+}
 let cur = null;              // the schedule being edited: {id,name,title,note,coord,plain,dates:[{id,date,label,assign,text}]}
 let sched = { dates: [] };   // alias of cur (kept so grid code reads sched.dates)
 let kindView = "music";
-const rolesOfKind = k => k === "friday" ? roster.froles : k === "prayer" ? roster.proles : roster.roles;
-const allRoles = () => roster.roles.concat(roster.froles, roster.proles);
+const rolesOfKind = k => k === "friday" ? roster.froles : k === "prayer" ? roster.proles : (customTypes().find(t => t.id === k) || roster).roles;
+const roleLists = () => [roster.roles, roster.froles, roster.proles, ...customTypes().map(t => t.roles)];
+const allRoles = () => [].concat(...roleLists());
 const curRoles = () => rolesOfKind(cur && cur.kind);
-const locate = id => { for (const arr of [roster.roles, roster.froles, roster.proles]) { const i = arr.findIndex(r => r.id === id); if (i >= 0) return { arr, i }; } return null; };
+const locate = id => { for (const arr of roleLists()) { const i = arr.findIndex(r => r.id === id); if (i >= 0) return { arr, i }; } return null; };
 let monthKey = new Date().toISOString().slice(0, 7);
 let savedList = [];
 let saveTimer = null, saving = 0;
@@ -48,7 +56,7 @@ function queueSave(kind) {
 async function flush() {
   const kinds = Array.from(queueSave.dirty || []); queueSave.dirty = new Set();
   try {
-    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, logo: roster.logo || "", roles: roster.roles, froles: roster.froles, proles: roster.proles, members: roster.members, bsGroups: roster.bsGroups || "", updatedAtMs: Date.now() }, { merge: true });
+    if (kinds.includes("roster")) await setDoc(rosterRef(), { church: roster.church, logo: roster.logo || "", roles: roster.roles, froles: roster.froles, proles: roster.proles, types: customTypes(), members: roster.members, bsGroups: roster.bsGroups || "", updatedAtMs: Date.now() }, { merge: true });
     if (kinds.includes("sched") && cur) { cur.updatedAtMs = Date.now(); await setDoc(schRef(cur.id), JSON.parse(JSON.stringify(cur)), { merge: true }); }
     setStatus("Saved ✓ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   } catch (e) { console.warn(e); setStatus("Could not save"); alert("Could not save. Check your connection and try again."); }
@@ -63,6 +71,8 @@ async function loadRoster() {
       if (Array.isArray(d.proles) && d.proles.length) roster.proles = d.proles.map(r => ({ type: "person", merge: false, ...r }));
       if (Array.isArray(d.roles) && d.roles.length) roster.roles = d.roles.map(r => ({ type: "person", merge: false, ...r }));
       if (Array.isArray(d.members)) roster.members = d.members.map(m => ({ ...m, off: Array.isArray(m.off) ? m.off : [] }));
+      if (Array.isArray(d.types)) roster.types = d.types.map(t => ({ ...t, roles: (Array.isArray(t.roles) ? t.roles : []).map(r => ({ type: "person", merge: false, ...r })) }));
+      registerTypes();
       roster.church = d.church || ""; roster.bsGroups = d.bsGroups || "";
     }
   } catch (e) { console.warn(e); }
@@ -91,14 +101,70 @@ async function loadSaved() {
 }
 function renderSaved() {
   const host = $("#mnSavedList");
-  const shown = savedList.filter(x => (x.kind || "music") === kindView);
-  $$(".mn-kind button").forEach(b => { b.classList.toggle("on", b.dataset.kind === kindView); const n = savedList.filter(x => (x.kind || "music") === b.dataset.kind).length; b.querySelector("i").textContent = n; });
-  $("#mnSchName").placeholder = { friday: "Friday Service Schedule 2027", prayer: "Prayer Meeting Schedule 2027", music: "Music Ministry Schedule 2026-2027" }[kindView];
+  if (!KINDS[kindView]) kindView = "music";
+  const shown = savedList.filter(x => kindOf(x) === kindView);
+  renderTypes();
+  $("#mnSchName").placeholder = { friday: "Friday Service Schedule 2027", prayer: "Prayer Meeting Schedule 2027", music: "Music Ministry Schedule 2026-2027" }[kindView] || KINDS[kindView].label + " Schedule";
   if (!shown.length) { host.innerHTML = '<div class="mn-empty">No saved schedules in this list yet. Create your first one above — it is saved automatically and will appear here.</div>'; return; }
   host.innerHTML = shown.map(x => { const assigned = (x.dates || []).reduce((n, d) => n + Object.values(d.assign || {}).reduce((a, v) => a + v.length, 0), 0);
     return `<article class="mn-saved" data-id="${esc(x.id)}"><div class="hd"><h3>${esc(x.name || "Untitled schedule")}</h3><span class="rg">${esc(rangeText(x.dates))}</span></div>
     <div class="meta">${(x.dates || []).length} date${(x.dates || []).length === 1 ? "" : "s"} · ${assigned} name${assigned === 1 ? "" : "s"} placed${x.updatedAtMs ? " · edited " + new Date(x.updatedAtMs).toLocaleDateString() : ""}</div>
     <div class="ac"><button type="button" class="mn-btn primary" data-open>✏️ Open / Edit</button><button type="button" class="mn-btn" data-dup>⧉ Duplicate</button><button type="button" class="mn-btn" data-print>🖨 Print</button><button type="button" class="mn-btn danger" data-del>Delete</button></div></article>`; }).join("");
+}
+function renderTypes() {
+  $(".mn-kind").innerHTML = Object.entries(KINDS).map(([k, v]) => `<button type="button" data-kind="${esc(k)}"${k === kindView ? ' class="on"' : ""}>${esc(v.icon)} ${esc(v.label)} <i>${savedList.filter(x => kindOf(x) === k).length}</i></button>`).join("") +
+    '<button type="button" class="add" data-addtype>＋ New schedule type</button>' +
+    (KINDS[kindView].custom ? '<button type="button" class="add" data-edittype>✏️ Edit type</button><button type="button" class="add" data-deltype>🗑 Delete type</button>' : "");
+}
+function refreshRoleProg() {
+  const sel = $("#mnNewRoleProg"), keep = sel.value;
+  sel.innerHTML = Object.entries(KINDS).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join("");
+  sel.value = KINDS[keep] ? keep : "music";
+}
+/* add a schedule type, or edit the name / meeting day of one the user made */
+function openTypeDialog(type) {
+  const old = $("#mnDlg"); if (old) old.remove();
+  const el = document.createElement("div"); el.id = "mnDlg"; el.className = "mn-dlg";
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Schedule type"><h3>${type ? "✏️ Edit schedule type" : "＋ New schedule type"}</h3>
+    <form class="mn-typeform">
+      <label class="mn-field">Name<input data-tname maxlength="40" required placeholder="e.g. Youth Fellowship" value="${esc(type ? type.label : "")}"></label>
+      <label class="mn-field">Meets every<select data-tday>${DAYS.map((d, i) => `<option value="${i}"${i === (type ? Number(type.dow) : 6) ? " selected" : ""}>${d}</option>`).join("")}</select></label>
+      ${type ? "" : `<label class="mn-field">Start with the tasks of<select data-tcopy>${Object.entries(KINDS).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join("")}<option value="">No tasks (I will add my own)</option></select></label>`}
+      <p class="msg" role="alert"></p>
+      <div class="act"><button type="button" class="mn-btn" data-cancel>Cancel</button><button type="submit" class="mn-btn primary">${type ? "Save" : "Add type"}</button></div>
+    </form></div>`;
+  document.body.appendChild(el);
+  $("[data-tname]", el).focus();
+  el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-cancel]")) el.remove(); });
+  $("form", el).addEventListener("submit", e => {
+    e.preventDefault();
+    const label = $("[data-tname]", el).value.trim(); if (!label) return;
+    if (Object.entries(KINDS).some(([k, v]) => v.label.toLowerCase() === label.toLowerCase() && !(type && type.id === k))) { $(".msg", el).textContent = "A schedule type with that name already exists."; return; }
+    const dow = Number($("[data-tday]", el).value);
+    if (type) { type.label = label; type.dow = dow; }
+    else {
+      const id = "t-" + uid8(), from = $("[data-tcopy]", el).value;
+      const roles = (from ? rolesOfKind(from) : []).map(r => {
+        const copy = { ...r, id: id + "-" + slug(r.name) + "-" + uid8().slice(0, 3) }; if (r.seq) copy.seq = r.seq.slice();
+        roster.members.forEach(m => { if ((m.roles || []).includes(r.id)) m.roles.push(copy.id); }); // same people can do the copied task
+        return copy;
+      });
+      (roster.types = customTypes()).push({ id, label, icon: "📌", dow, roles });
+      kindView = id;
+    }
+    el.remove(); registerTypes(); refreshRoleProg(); renderSaved(); queueSave("roster");
+    if (cur && cur.kind === kindView) $("#mnAddMonthLabel").textContent = "Add the " + DAYS[dow] + "s of a month";
+  });
+}
+function deleteType(id) {
+  const t = customTypes().find(x => x.id === id); if (!t) return;
+  const n = savedList.filter(x => x.kind === id).length;
+  if (n) { alert(`"${t.label}" still has ${n} saved schedule${n === 1 ? "" : "s"}. Delete ${n === 1 ? "it" : "them"} first, then delete the type.`); return; }
+  if (!confirm(`Delete the schedule type "${t.label}" and its tasks?`)) return;
+  const gone = new Set(t.roles.map(r => r.id));
+  roster.types = customTypes().filter(x => x.id !== id);
+  roster.members.forEach(m => m.roles = (m.roles || []).filter(r => !gone.has(r)));
+  kindView = "music"; registerTypes(); refreshRoleProg(); renderSaved(); queueSave("roster");
 }
 function showTab(name) {
   $$(".mn-tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
@@ -112,11 +178,11 @@ async function openSchedule(obj, tab) {
   sched = cur;
   $("#mnName").value = cur.name || ""; $("#mnTitle").value = cur.title || ""; $("#mnVerse").value = cur.verse || ""; $("#mnLogoState").textContent = roster.logo ? "Logo added" : "No logo"; $("#mnCoord").value = cur.coord || ""; $("#mnNote").value = cur.note || ""; $("#mnPlain").checked = cur.plain === true; $("#mnAutoSeq").checked = cur.autoSeq !== false;
   cur.kind = kindOf(cur); cur.dates.forEach(d => { if (cur.kind === "prayer" && !d.mode) d.mode = "face"; });
-  $("#mnEditTab").disabled = false; $("#mnPptx").hidden = cur.kind !== "friday"; $("#mnAddMonthLabel").textContent = "Add the " + ({ friday: "Fridays", prayer: "Mondays", music: "Sundays" }[cur.kind]) + " of a month";
+  $("#mnEditTab").disabled = false; $("#mnPptx").hidden = cur.kind !== "friday"; $("#mnAddMonthLabel").textContent = "Add the " + DAYS[KINDS[cur.kind].dow] + "s of a month";
   showTab(tab || "sched");
 }
 async function createSchedule(name, startKey, months) {
-  const o = { id: uid8(), kind: kindView, name: name || ({ friday: "Friday Service Schedule", prayer: "Prayer Meeting Schedule", music: "New schedule" }[kindView]), title: kindView === "prayer" ? PM_TITLE : "", note: kindView === "prayer" ? PM_NOTE : "", coord: "", plain: false, dates: mkDates(startKey, months, kindView), createdAtMs: Date.now(), updatedAtMs: Date.now() };
+  const o = { id: uid8(), kind: kindView, name: name || ({ friday: "Friday Service Schedule", prayer: "Prayer Meeting Schedule", music: "New schedule" }[kindView] || KINDS[kindView].label + " Schedule"), title: kindView === "prayer" ? PM_TITLE : KINDS[kindView].custom ? KINDS[kindView].label + " Schedule" : "", note: kindView === "prayer" ? PM_NOTE : "", coord: "", plain: false, dates: mkDates(startKey, months, kindView), createdAtMs: Date.now(), updatedAtMs: Date.now() };
   try { await setDoc(schRef(o.id), o, { merge: true }); } catch (e) { alert("Could not save the new schedule."); return; }
   savedList.unshift(o); await openSchedule(o); setStatus("Created ✓");
 }
@@ -134,7 +200,13 @@ async function deleteSchedule(id) {
   renderSaved(); setStatus("Deleted");
 }
 function wireSaved() {
-  $$(".mn-kind button").forEach(b => b.addEventListener("click", () => { kindView = b.dataset.kind; renderSaved(); }));
+  $(".mn-kind").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-addtype")) openTypeDialog();
+    else if (b.hasAttribute("data-edittype")) openTypeDialog(customTypes().find(t => t.id === kindView));
+    else if (b.hasAttribute("data-deltype")) deleteType(kindView);
+    else { kindView = b.dataset.kind; renderSaved(); }
+  });
   $("#mnNewForm").addEventListener("submit", async e => { e.preventDefault(); const k = $("#mnNewStart").value || monthKey; await createSchedule($("#mnSchName").value.trim(), k, Number($("#mnNewMonths").value) || 1); $("#mnSchName").value = ""; });
   $("#mnSavedList").addEventListener("click", async e => {
     const c = e.target.closest(".mn-saved"); if (!c) return; const id = c.dataset.id; const x = savedList.find(v => v.id === id); if (!x) return;
@@ -189,7 +261,7 @@ function seqEditor(r) {
 function renderTasks() {
   const host = $("#mnTaskList"); if (!host) return;
   const grp = (title, arr, pm) => `<h4 class="mn-gh">${title}</h4>` + arr.map((r, i) => `<div class="mn-trow" data-r="${esc(r.id)}">${pm ? `<input class="tg" data-tag value="${esc(r.tag || "")}" placeholder="Label" aria-label="Label shown before the task (e.g. PRAYER 1)">` : ""}<span class="nm">${esc(r.name)}</span><span class="ty">${r.type === "text" ? "text" : "people"}</span><label class="mg"><input type="checkbox" data-merge ${r.merge ? "checked" : ""}> Merge</label><label class="mg"><input type="checkbox" data-hl ${r.hl ? "checked" : ""}> Highlight</label><button type="button" class="mn-btn" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button type="button" class="mn-btn" data-dn ${i === arr.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button type="button" class="mn-btn" data-seq aria-label="Edit sequence">${r.type === "text" ? "" : ((r.seq || []).length ? "⇅ Edit sequence" : "⇅ Create sequence")}</button><button type="button" class="mn-btn danger" data-rmrole aria-label="Delete task">✕</button></div>${r.type !== "text" && (r.seq || []).length && seqOpen !== r.id ? `<div class="mn-seqsum">⇅ ${(r.seq || []).map(id => memberById(id)).filter(Boolean).map(m => esc(m.name)).join(" → ")} <small>(then repeats)</small></div>` : ""}${seqOpen === r.id && r.type !== "text" ? seqEditor(r) : ""}`).join("");
-  host.innerHTML = grp("🎵 Music ministry tasks", roster.roles) + grp("✝ Friday service tasks", roster.froles) + grp("🙏 Prayer meeting tasks", roster.proles, true) + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mn-btn" id="mnJfcm">↺ Use the Jesus First Friday format</button><button type="button" class="mn-btn" id="mnPmFmt">↺ Use the Prayer meeting format</button></div>';
+  host.innerHTML = grp("🎵 Music ministry tasks", roster.roles) + grp("✝ Friday service tasks", roster.froles) + grp("🙏 Prayer meeting tasks", roster.proles, true) + customTypes().map(t => grp("📌 " + esc(t.label) + " tasks", t.roles)).join("") + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mn-btn" id="mnJfcm">↺ Use the Jesus First Friday format</button><button type="button" class="mn-btn" id="mnPmFmt">↺ Use the Prayer meeting format</button></div>';
 }
 let selMember = "";
 const initial = n => (String(n || "?").trim()[0] || "?").toUpperCase();
@@ -206,7 +278,7 @@ function renderMembers() {
   host.innerHTML = list.map(m => { const away = offRange(m, today), soon = !away && (m.off || []).some(o => (o.to || o.from) >= today); const n = (m.roles || []).length;
     return `<button type="button" class="mn-mrow${m.id === selMember ? " on" : ""}" data-id="${esc(m.id)}"><span class="av">${esc(initial(m.name))}</span><span class="tx"><b>${esc(m.name)}</b><small>${n} task${n === 1 ? "" : "s"}${m.phone ? " · " + esc(m.phone) : ""}</small></span>${away ? '<span class="bd away">🌴 Away</span>' : soon ? '<span class="bd soon" title="Has vacation dates coming up">🌴</span>' : ""}</button>`; }).join("") || '<div class="mn-empty">No one matches.</div>';
   const m = memberById(selMember); const mine = memberAssignments(m.id);
-  const groups = [["🎵 Music ministry", roster.roles], ["✝ Friday service", roster.froles], ["🙏 Prayer meeting", roster.proles]];
+  const groups = [["🎵 Music ministry", roster.roles], ["✝ Friday service", roster.froles], ["🙏 Prayer meeting", roster.proles], ...customTypes().map(t => ["📌 " + esc(t.label), t.roles])];
   det.innerHTML = `<div class="mn-md" data-id="${esc(m.id)}">
     <div class="hd"><span class="av big">${esc(initial(m.name))}</span><div><h3>${esc(m.name)}</h3><small>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} · ${(m.off || []).length} vacation period${(m.off || []).length === 1 ? "" : "s"}</small></div></div>
     <section><h4><i>1</i> Details</h4><div class="two"><label>Name<input class="nm" value="${esc(m.name)}"></label><label>Phone <small>(optional)</small><input class="phone" value="${esc(m.phone || "")}" placeholder="+966…"></label></div></section>
@@ -614,7 +686,7 @@ function renderByMember() {
   const sel = $("#mnWho"); const keep = sel.value;
   sel.innerHTML = '<option value="">— choose a member —</option>' + roster.members.slice().sort((a, b) => a.name.localeCompare(b.name)).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
   sel.value = keep; const out = $("#mnWhoOut");
-  if (!sel.value) { out.innerHTML = '<div class="mn-empty">Choose a member to see only the dates and tasks where that person is involved — across all saved Music, Friday and Prayer meeting schedules.</div>'; return; }
+  if (!sel.value) { out.innerHTML = '<div class="mn-empty">Choose a member to see only the dates and tasks where that person is involved — across all your saved schedules.</div>'; return; }
   const m = memberById(sel.value); const rows = memberAssignments(sel.value); const today = fmtISO(new Date());
   const up = rows.filter(r => r.date >= today), past = rows.filter(r => r.date < today);
   const tbl = list => list.length ? `<table class="mn-who"><thead><tr><th>Date</th><th>Task</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(longDate(r.date))}${r.label ? ` <small>${esc(r.label)}</small>` : ""}</td><td><b>${esc(r.task)}</b></td></tr>`).join("")}</tbody></table>` : '<div class="mn-empty">Not scheduled.</div>';
@@ -624,12 +696,12 @@ function renderByMember() {
       `<h4 class="mn-gh">Upcoming</h4>${tbl(u)}` + (p.length ? `<h4 class="mn-gh">Earlier</h4>${tbl(p)}` : "") + `</section>`;
   };
   out.innerHTML = `<div class="mn-whohead"><h3>${esc(m.name)}</h3><span>${(m.roles || []).length} task${(m.roles || []).length === 1 ? "" : "s"} ticked${(m.off || []).length ? " · 🌴 away: " + (m.off || []).map(offText).join("; ") : ""}</span><button type="button" class="mn-btn" id="mnWhoShare">📤 Share</button><button type="button" class="mn-btn" id="mnWhoPrint">🖨 Print</button></div>` +
-    `<div class="mn-whogrid">${col("music", "🎵 Music schedule")}${col("friday", "✝ Friday service")}${col("prayer", "🙏 Prayer meeting")}</div>`;
+    `<div class="mn-whogrid">${col("music", "🎵 Music schedule")}${col("friday", "✝ Friday service")}${col("prayer", "🙏 Prayer meeting")}${customTypes().map(t => col(t.id, "📌 " + esc(t.label))).join("")}</div>`;
   $("#mnWhoShare").onclick = () => shareMember(m, rows);
   $("#mnWhoPrint").onclick = () => {
     const sh = $("#mnPrintSheet"); sh.className = "who";
     const pc = (kind, title) => { const mine = rows.filter(r => r.kind === kind); const l = mine.filter(r => r.date >= today); return `<div class="pc"><h3>${title}</h3>${tbl(l.length ? l : mine)}</div>`; };
-    sh.innerHTML = `<div class="banner"><h2>${esc(m.name)}</h2><div class="sub">${esc(roster.church || "Schedule")} — my assignments</div></div><div class="pcols">${pc("music", "Music schedule")}${pc("friday", "Friday service")}${pc("prayer", "Prayer meeting")}</div>`;
+    sh.innerHTML = `<div class="banner"><h2>${esc(m.name)}</h2><div class="sub">${esc(roster.church || "Schedule")} — my assignments</div></div><div class="pcols">${pc("music", "Music schedule")}${pc("friday", "Friday service")}${pc("prayer", "Prayer meeting")}${customTypes().filter(t => rows.some(r => r.kind === t.id)).map(t => pc(t.id, esc(t.label))).join("")}</div>`;
     setTimeout(() => window.print(), 80);
   };
 }
@@ -647,6 +719,7 @@ onAuthStateChanged(auth, async u => {
   try { const s = await getDoc(doc(db, "users", u.uid)); profile = s.exists() ? s.data() : null; } catch (_) {}
   if (!isAdminProfile(u.email, profile)) { gate.innerHTML = "The Ministry Schedule is available to administrators only. <br><br><a href='index.html'>← Back to Dashboard</a>"; return; }
   await loadRoster();
+  refreshRoleProg();
   $("#mnChurch").value = roster.church;
   gate.hidden = true; $("#mnApp").hidden = false;
   $("#mnNewStart").value = monthKey; $("#mnAddMonth").value = monthKey;

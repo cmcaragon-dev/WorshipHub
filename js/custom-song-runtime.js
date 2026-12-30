@@ -1776,6 +1776,7 @@ function multiScreenCloseControl(){
     try{
         clearMultiScreenServiceSession();
         sessionStorage.setItem("worshiphubSongOpenedFromIndex","true");
+        sessionStorage.setItem("chordio-home","1");
     }catch(_){}
     if(typeof window.chordioGoHome === "function"){
         window.chordioGoHome();
