@@ -206,3 +206,12 @@ v3.31 - Home after login, phone layout for Multi Screen, Phone remote
 - Fixed: the Restore button in the Multi Screen toolbar did nothing. Black / Logo now stay on after an automatic re-sync.
 - Service worker cache v37.
 - Opening the Multi Screen no longer shows the Song Page first; a loading screen covers it (service worker v38).
+
+v3.32 - Readable list highlight, Quick access, favourites, auto-scroll, service timer
+- Service Planner (Home): hovering or opening a service no longer turns the row white with white text. Dark mode uses a soft teal highlight with a teal edge and light text.
+- Multi Screen service list uses the same highlight (replaces the red row); the key line is now easy to read.
+- Home is the landing page. An old saved "start in Multi Screen" choice is reset once; tick it again in Settings if you want it.
+- Home > Quick access: Next (or Latest) service with Multi-Screen / Songs buttons, Favourites and Recently opened songs.
+- Song page: star button to favourite a song; Auto-scroll (Space to start/stop, + / - for speed) on computers.
+- Multi Screen: service timer in the toolbar (click = start / pause, double-click = reset); "/" jumps to the song search.
+- Files: css/chordio-list-contrast.css, css/chordio-quick.css, js/chordio-quick.js. Service worker cache v39.
