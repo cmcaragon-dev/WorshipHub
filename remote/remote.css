@@ -3,19 +3,19 @@
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:#101418;color:#f4f6f8;font:16px/1.4 system-ui,sans-serif;
   padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
-button{font:600 16px system-ui,sans-serif;color:inherit;background:#232b33;border:1px solid #3a4550;border-radius:10px;min-height:48px;padding:0 14px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:600 16px system-ui,sans-serif;color:inherit;background:#0b1122;border:1px solid #252f55;border-radius:10px;min-height:48px;padding:0 14px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:active{filter:brightness(1.35)}
 button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible{outline:3px solid #f5c542;outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid #67e8f9;outline-offset:2px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
 h1{font-size:17px;margin:0}
-#status{margin:0;font-size:13px;color:#f5c542}
+#status{margin:0;font-size:13px;color:#67e8f9}
 body.ok #status{color:#2dd4bf}
-#help{margin:0 14px 10px;padding:10px;background:#232b33;border-radius:10px;font-size:14px}
+#help{margin:0 14px 10px;padding:10px;background:#0b1122;border-radius:10px;font-size:14px}
 #login{padding:14px;display:flex;flex-direction:column;gap:12px;max-width:420px;width:100%;margin:0 auto}
 #login label{display:flex;flex-direction:column;gap:4px}
-input{font-size:16px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #3a4550;background:#0a0d10;color:#fff}
-#login button{background:#0f766e;border-color:#0f766e}
+input{font-size:16px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #252f55;background:#0a0d10;color:#fff}
+#login button{background:#4f46e5;border-color:#4f46e5}
 #loginError{color:#ff8a8a;margin:0}
 main{flex:1;display:flex;flex-direction:column;min-height:0}
 #now{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;padding:0 14px}
@@ -24,7 +24,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #songPos{font-size:13px;color:#9fb0bf;white-space:nowrap}
 #parts{display:flex;flex-wrap:wrap;gap:8px;max-height:30vh;overflow:auto;flex:0 0 auto}
 #parts button{flex:1 0 28%}
-#parts button.on{background:#f5c542;border-color:#f5c542;color:#151515}
+#parts button.on{background:#67e8f9;border-color:#67e8f9;color:#151515}
 #lyrics{flex:1;min-height:60px;overflow:auto;background:#000;border-radius:10px;padding:12px;text-align:center}
 #lines{font-size:19px;white-space:pre-wrap}
 #upNext{margin-top:14px;color:#77879a;font-size:14px;white-space:pre-wrap}
@@ -34,14 +34,14 @@ footer{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 .screen button,.move button{flex:1}
 .screen button.on{background:#b4232c;border-color:#ff6b73}
 .move button{min-height:clamp(64px,13vh,110px);font-size:20px}
-.move [data-cmd="next"]{flex:2;background:#0f766e;border-color:#0f766e}
+.move [data-cmd="next"]{flex:2;background:#4f46e5;border-color:#4f46e5}
 #signOut{background:none;border:0;min-height:30px;font-size:13px;color:#77879a}
 #songSheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}
 #songSheet>div{width:100%;max-height:85%;display:flex;flex-direction:column;gap:10px;background:#181e24;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
 #songSheet h2{margin:0;font-size:18px}
 #songList{margin:0;padding:0;list-style:none;overflow:auto;display:flex;flex-direction:column;gap:6px}
 #songList button{width:100%;text-align:left}
-#songList button.on{border-color:#f5c542;color:#f5c542}
+#songList button.on{border-color:#67e8f9;color:#67e8f9}
 @media (orientation:landscape) and (max-height:520px){
   main{flex-direction:row}
   footer{width:45%;justify-content:flex-end}

@@ -1,5 +1,5 @@
 /* CHORDIO mobile layer (phones <= 820px). Loaded last. Bottom navigation, larger touch targets, simpler lists. */
-:root{--cm-bar:64px;--cm-bg:#0f1722;--cm-line:rgba(255,255,255,.1);--cm-ink:#f1f5f9;--cm-mut:#94a3b8;--cm-acc:#2dd4bf}
+:root{--cm-bar:64px;--cm-bg:#0f1722;--cm-line:rgba(255,255,255,.1);--cm-ink:#f1f5f9;--cm-mut:#94a3b8;--cm-acc:#22d3ee}
 .cm-nav,.cm-sheet,.cm-sheet-back,.cm-songbar{display:none}
 
 @media (max-width:820px){
@@ -47,7 +47,7 @@
   .cm-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--cm-mut);font:600 11px/1 Inter,system-ui,sans-serif;cursor:pointer;min-width:0;padding:0}
   .cm-nav button .i{font-size:22px;line-height:1}
   .cm-nav button.on{color:var(--cm-acc)}
-  .cm-nav button.add .i{width:46px;height:46px;border-radius:50%;background:var(--cm-acc);color:#06201c;display:grid;place-items:center;font-size:26px;font-weight:700;margin-top:-18px;box-shadow:0 6px 16px rgba(45,212,191,.35)}
+  .cm-nav button.add .i{width:46px;height:46px;border-radius:50%;background:var(--cm-acc);color:#06201c;display:grid;place-items:center;font-size:26px;font-weight:700;margin-top:-18px;box-shadow:0 6px 16px rgba(34,211,238,.35)}
   html.cm-index .cxt-launcher{display:none!important}
   .cxt-launcher{bottom:calc(var(--cm-bar) + 16px)!important}
 

@@ -2,16 +2,16 @@
 #cqHome{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
 #cqHome[hidden]{display:none}
 .cq-card{background:var(--cx-surface,#121722);border:1px solid var(--cx-line,rgba(255,255,255,.1));border-radius:16px;padding:14px 16px;color:var(--cx-text,#e9eef8)}
-.cq-card small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2dd4bf;margin-bottom:6px}
+.cq-card small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#22d3ee;margin-bottom:6px}
 .cq-next{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .cq-next b{display:block;font-size:18px}.cq-next span{font-size:13px;opacity:.7}
 .cq-btns{display:flex;gap:8px;flex-wrap:wrap}
-.cq-btns button{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.12);color:inherit;font-weight:700;cursor:pointer}
-.cq-btns button:first-child{background:#2dd4bf;color:#06201c;border-color:#2dd4bf}
+.cq-btns button{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(34,211,238,.5);background:rgba(34,211,238,.12);color:inherit;font-weight:700;cursor:pointer}
+.cq-btns button:first-child{background:#22d3ee;color:#06201c;border-color:#22d3ee}
 .cq-chips{display:flex;flex-wrap:wrap;gap:8px}
 .cq-chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--cx-line,rgba(255,255,255,.12));background:rgba(255,255,255,.05);color:inherit;text-decoration:none;font-size:13px;font-weight:600}
-.cq-chip:hover{border-color:#2dd4bf;background:rgba(45,212,191,.12)}
-.cq-chip em{font-style:normal;font-size:11px;font-weight:800;color:#2dd4bf;background:rgba(45,212,191,.14);border-radius:6px;padding:1px 6px}
+.cq-chip:hover{border-color:#22d3ee;background:rgba(34,211,238,.12)}
+.cq-chip em{font-style:normal;font-size:11px;font-weight:800;color:#22d3ee;background:rgba(34,211,238,.14);border-radius:6px;padding:1px 6px}
 html[data-cx-theme="light"] .cq-card{background:#fff;color:#172a3a;border-color:#dbe3ea}
 #cqBar{position:fixed;right:150px;bottom:14px;z-index:900;display:flex;gap:8px;align-items:center}
 #cqBar button{height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,34,.94);color:#f1f5f9;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:0 14px}
@@ -19,8 +19,8 @@ html[data-cx-theme="light"] .cq-card{background:#fff;color:#172a3a;border-color:
 #cqFav.on{color:#fbbf24!important;border-color:#fbbf24!important}
 #cqScrollBox{display:flex;align-items:center;gap:8px;background:rgba(15,23,34,.94);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding-right:12px}
 #cqScrollBox button{border:0!important;background:transparent!important}
-#cqScroll.on{color:#2dd4bf!important}
-#cqSpeed{width:90px;accent-color:#2dd4bf}
+#cqScroll.on{color:#22d3ee!important}
+#cqSpeed{width:90px;accent-color:#22d3ee}
 @media (max-width:820px){#cqBar{display:none}}
-#ewToolbar #cqTimer.run b{color:#2dd4bf}
+#ewToolbar #cqTimer.run b{color:#22d3ee}
 #ewToolbar #cqTimer b{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;display:block}

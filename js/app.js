@@ -1407,7 +1407,7 @@ function renderServices() {
                     <div class="service-song-info">
                         <div class="service-song-title">🎵 ${escapeHtml(song.title || "Untitled Song")}</div>
                         <div class="service-song-artist">${escapeHtml(song.artist || "")}</div>
-                        <div class="service-song-key">🎼 KEY: ${escapeHtml(song.serviceKey || song.key || song.originalKey || "—")}${song.presentationNote ? ` <span class="service-song-note-inline">| ${escapeHtml(song.presentationNote)}</span>` : ""}</div>
+                        <div class="service-song-key">🎼 KEY: ${cpKeySelectHtml(service.id, index, song)}${song.presentationNote ? ` <span class="service-song-note-inline">| ${escapeHtml(song.presentationNote)}</span>` : ""}</div>
                     </div>
                     <div class="service-song-actions">
                         <a class="service-youtube-btn${song.youtube ? "" : " disabled"}" href="${song.youtube ? escapeHtml(song.youtube) : "#"}" ${song.youtube ? 'target="_blank" rel="noopener noreferrer"' : 'aria-disabled="true" onclick="return false;"'} title="${song.youtube ? "Open YouTube" : "No YouTube link"}"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a>
@@ -1916,6 +1916,52 @@ async function startMultiScreenService(serviceId){
     window.location.assign(target);
 }
 window.startMultiScreenService = startMultiScreenService;
+
+/* ---- Quick key picker + service helpers (used by js/chordio-plus.js) ---- */
+const CP_SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const CP_FLAT = {Db:"C#",Eb:"D#",Gb:"F#",Ab:"G#",Bb:"A#"};
+function cpKeyIndex(k){
+    const m = String(k||"").trim().match(/^([A-Ga-g])([#b♯♭]?)/); if(!m) return -1;
+    const root = m[1].toUpperCase() + m[2].replace("♯","#").replace("♭","b");
+    return CP_SHARP.indexOf(CP_FLAT[root] || root);
+}
+function cpIsMinor(k){ return /^[A-G][#b]?m(?!aj)/i.test(String(k||"").trim()); }
+function cpKeySelectHtml(serviceId, index, song){
+    const cur = String(song.serviceKey || song.key || song.originalKey || "").trim();
+    if(!cur) return "—";
+    const minor = cpIsMinor(cur), names = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"].map(k => k + (minor ? "m" : ""));
+    const ci = cpKeyIndex(cur);
+    let found = false;
+    const opts = names.map(k => { const on = cpKeyIndex(k) === ci; if(on) found = true; return `<option value="${k}"${on ? " selected" : ""}>${k}</option>`; });
+    if(!found) opts.unshift(`<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}</option>`);
+    return `<select class="cp-key" data-service-id="${escapeHtml(serviceId)}" data-song-index="${index}" aria-label="Change key for ${escapeHtml(song.title || "song")}" title="Change key">${opts.join("")}</select>`;
+}
+async function cpSetServiceSongKey(serviceId, index, key){
+    const svc = services.find(x => String(x.id) === String(serviceId)); const song = svc && svc.songs && svc.songs[index];
+    if(!song) return false;
+    const from = cpKeyIndex(song.originalKey || song.baseKey || song.key || key), to = cpKeyIndex(key);
+    song.serviceKey = key;
+    { const d = (from < 0 || to < 0) ? 0 : (((to - from) % 12) + 12) % 12; song.transpose = d > 6 ? d - 12 : d; }
+    try{
+        const snap = JSON.parse(localStorage.getItem("currentServiceSnapshot") || "null");
+        if(snap && String(snap.id) === String(serviceId) && snap.songs && snap.songs[index]){ snap.songs[index].serviceKey = key; snap.songs[index].transpose = song.transpose; localStorage.setItem("currentServiceSnapshot", JSON.stringify(snap)); }
+    }catch(_){}
+    try{ await saveServicesCloud(); return true; }catch(e){ console.warn("Could not save key", e); return false; }
+}
+document.addEventListener("click", e => { if(e.target.closest && e.target.closest(".cp-key")) e.stopPropagation(); }, true);
+document.addEventListener("keydown", e => { if(e.target.closest && e.target.closest(".cp-key")) e.stopPropagation(); }, true);
+document.addEventListener("change", async e => {
+    const sel = e.target.closest && e.target.closest(".cp-key"); if(!sel) return;
+    sel.disabled = true;
+    const ok = await cpSetServiceSongKey(sel.dataset.serviceId, Number(sel.dataset.songIndex), sel.value);
+    sel.disabled = false; sel.classList.toggle("cp-saved", ok); setTimeout(() => sel.classList.remove("cp-saved"), 1400);
+});
+window.chordioServicesApi = {
+    list: () => services,
+    async save(){ try{ await saveServicesCloud(); return true; }catch(_){ return false; } },
+    rerender(){ try{ renderServices(); }catch(_){} },
+    setKey: cpSetServiceSongKey
+};
 
 // Open the normal Song Page using the selected Service Planner as its
 // navigation context. Unlike Multi-Screen, this does NOT open the Multi-Screen

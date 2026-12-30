@@ -545,6 +545,63 @@ function shareMember(m, rows) {
   openShareDialog("Share " + m.name + "'s schedule", keys.map(k => ({ id: k, label: head(k) + " — " + by[k].tasks.join(", "), on: by[k].date >= today })), ids => [{ kicker: roster.church || CHURCH_FULL_NAME, title: m.name, sub: "My assignments", sections: keys.filter(k => ids.includes(k)).map(k => ({ heading: head(k), rows: by[k].tasks.map(t => [t, ""]) })) }]);
 }
 
+/* ---------- Remind members: one personal message per member (WhatsApp / copy) ---------- */
+function remindData(ids) {
+  const by = {}; const roles = curRoles();
+  sortedDates().filter(d => ids.includes(d.id)).forEach(d => roles.forEach(r => {
+    if (r.type === "text") return;
+    ((d.assign || {})[r.id] || []).forEach(mid => { const m = memberById(mid); if (!m) return; (by[mid] = by[mid] || { m, dates: {} }); (by[mid].dates[d.date] = by[mid].dates[d.date] || { label: d.label || "", mode: d.mode || "", tasks: [] }).tasks.push(r.name); });
+  }));
+  return Object.values(by).sort((a, b) => a.m.name.localeCompare(b.m.name));
+}
+function remindText(item, title) {
+  const kind = (KINDS[cur.kind] || KINDS.music).label;
+  const lines = Object.keys(item.dates).sort().map(iso => { const x = item.dates[iso]; return `📅 ${longDate(iso)}${x.mode ? " (" + (x.mode === "online" ? "Online" : "Face to face") + ")" : ""}${x.label ? " — " + x.label : ""}\n   • ${x.tasks.join(", ")}`; });
+  return `Hi ${item.m.name}! 🙏\nFriendly reminder of your ${kind} assignment${lines.length > 1 ? "s" : ""} — ${title}:\n\n${lines.join("\n")}\n\nIf you can't make it, please tell the coordinator early so we can find a replacement. God bless! ✝️\n— ${roster.church || CHURCH_FULL_NAME}`;
+}
+function waNumber(raw, cc) {
+  let d = String(raw || "").replace(/[^\d+]/g, ""); if (!d) return "";
+  if (d.startsWith("+")) return d.slice(1).replace(/\D/g, "");
+  d = d.replace(/\D/g, ""); if (d.startsWith("00")) return d.slice(2);
+  if (d.startsWith("0")) return cc ? cc.replace(/\D/g, "") + d.slice(1) : "";
+  return cc && d.length <= 9 ? cc.replace(/\D/g, "") + d : d;
+}
+function remindMembers() {
+  if (!cur) return; const ds = sortedDates(); if (!ds.length) { setStatus("Add a date first"); return; }
+  const today = fmtISO(new Date()); const title = cur.title || cur.name || "Schedule";
+  const old = $("#mnDlg"); if (old) old.remove();
+  const el = document.createElement("div"); el.id = "mnDlg"; el.className = "mn-dlg";
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Remind members"><h3>🔔 Remind members</h3><p>1. Choose the dates. 2. Tap <b>WhatsApp</b> next to each member — their own message opens ready to send.</p>
+    <div class="ops"><button type="button" class="mn-btn" data-all>Select all</button><button type="button" class="mn-btn" data-up>Upcoming</button><button type="button" class="mn-btn" data-none>None</button></div>
+    <div class="lst">${ds.map(d => `<label><input type="checkbox" value="${esc(d.id)}" ${d.date >= today ? "checked" : ""}> ${esc(longDate(d.date) + (d.label ? " — " + d.label : ""))}</label>`).join("")}</div>
+    <label class="mn-cc">Country code for numbers that start with 0 <input id="mnCC" inputmode="numeric" placeholder="e.g. 966 or 63" value="${esc(localStorage.getItem("mn-cc") || "")}"></label>
+    <div class="mn-rm" id="mnRmList"></div>
+    <div class="act"><button type="button" class="mn-btn" data-cancel>Close</button><button type="button" class="mn-btn" data-copyall>📋 Copy all messages</button></div><p class="msg" style="min-height:1em"></p></div>`;
+  document.body.appendChild(el);
+  const msg = t => { $(".msg", el).textContent = t; };
+  const ids = () => $$(".lst input:checked", el).map(i => i.value);
+  const cc = () => $("#mnCC", el).value.trim();
+  function paint() {
+    const data = remindData(ids()); const box = $("#mnRmList", el);
+    if (!data.length) { box.innerHTML = '<div class="mn-empty">No members are assigned on the chosen dates.</div>'; return; }
+    box.innerHTML = data.map((it, i) => { const n = waNumber(it.m.phone, cc()); const cnt = Object.keys(it.dates).length;
+      return `<div class="row"><div><b>${esc(it.m.name)}</b><small>${cnt} date${cnt > 1 ? "s" : ""}${it.m.phone ? " · " + esc(it.m.phone) : " · no number saved"}</small></div>
+      ${n ? `<a class="mn-btn wa" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(remindText(it, title))}">💬 WhatsApp</a>` : `<span class="mn-btn off" title="${it.m.phone ? "Add a country code above" : "Add a phone number in Members"}">No number</span>`}
+      <button type="button" class="mn-btn" data-copy="${i}">📋</button></div>`; }).join("");
+  }
+  paint();
+  el.addEventListener("input", e => { if (e.target.id === "mnCC") { localStorage.setItem("mn-cc", e.target.value.trim()); } paint(); });
+  el.addEventListener("click", async e => {
+    if (e.target === el || e.target.closest("[data-cancel]")) return el.remove();
+    if (e.target.closest("[data-all]")) { $$(".lst input", el).forEach(i => i.checked = true); return paint(); }
+    if (e.target.closest("[data-none]")) { $$(".lst input", el).forEach(i => i.checked = false); return paint(); }
+    if (e.target.closest("[data-up]")) { $$(".lst input", el).forEach(i => { const d = ds.find(x => x.id === i.value); i.checked = d && d.date >= today; }); return paint(); }
+    const copy = async t => { try { await navigator.clipboard.writeText(t); } catch (_) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } };
+    const one = e.target.closest("[data-copy]"); if (one) { await copy(remindText(remindData(ids())[+one.dataset.copy], title)); return msg("Message copied ✓"); }
+    if (e.target.closest("[data-copyall]")) { const all = remindData(ids()); if (!all.length) return msg("Nothing to copy."); await copy(all.map(it => remindText(it, title)).join("\n\n————————\n\n")); msg("All messages copied ✓"); }
+  });
+}
+
 /* ---------- by member: where is each person involved ---------- */
 function memberAssignments(id) {
   const rows = []; const rolesById = {}; allRoles().forEach(r => rolesById[r.id] = r.name);
@@ -593,7 +650,7 @@ onAuthStateChanged(auth, async u => {
   $("#mnChurch").value = roster.church;
   gate.hidden = true; $("#mnApp").hidden = false;
   $("#mnNewStart").value = monthKey; $("#mnAddMonth").value = monthKey;
-  $("#mnPptx").addEventListener("click", openPptxDialog); $("#mnShare").addEventListener("click", shareSchedule); $("#mnWho").addEventListener("change", renderByMember); wireTabs(); wireMembers(); wireGrid(); wireSaved(); renderMembers();
+  $("#mnPptx").addEventListener("click", openPptxDialog); $("#mnShare").addEventListener("click", shareSchedule); $("#mnRemind").addEventListener("click", remindMembers); $("#mnWho").addEventListener("change", renderByMember); wireTabs(); wireMembers(); wireGrid(); wireSaved(); renderMembers();
   await loadSaved(); showTab("saved");
   window.addEventListener("beforeunload", () => { if (queueSave.dirty && queueSave.dirty.size) flush(); });
 });

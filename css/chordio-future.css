@@ -1,0 +1,212 @@
+/* CHORDIO "Aurora" design layer — elegant, futuristic, simple.
+   Midnight glass surfaces, one cyan→indigo accent, thin luminous borders, soft glow.
+   Loaded last. Re-colours every page through the shared --cx-* tokens, then polishes components.
+   Remove the <link> to go back to the previous look. */
+
+:root{
+  --cx-font:"Inter","SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --au-cyan:#22d3ee;--au-indigo:#818cf8;--au-violet:#a78bfa;
+  --au-grad:linear-gradient(135deg,#22d3ee 0%,#818cf8 100%);
+  --au-radius:18px;
+}
+/* ---------- Day ---------- */
+:root{
+  --cx-ink:#0c1530;--cx-ink-2:#26335a;--cx-muted:#62708f;
+  --cx-paper:#f3f5fc;--cx-surface:rgba(255,255,255,.86);--cx-surface-solid:#ffffff;--cx-surface-2:#f6f8fe;
+  --cx-line:#e1e6f5;--cx-line-soft:#edf0fa;--cx-line-strong:#c8d1ea;--cx-hover:#eef1fb;
+  --cx-brass:#6366f1;--cx-brass-deep:#4f46e5;
+  --cx-teal:#0891b2;--cx-teal-deep:#0e7490;--cx-teal-soft:rgba(8,145,178,.10);
+  --cx-ring:rgba(99,102,241,.32);
+  --cx-accent-grad:linear-gradient(135deg,#0891b2 0%,#6366f1 100%);--cx-on-accent:#fff;
+  --cx-glow:0 1px 2px rgba(12,21,48,.10);
+  --cx-shadow-sm:0 6px 24px rgba(40,52,110,.08);--cx-shadow:0 24px 60px rgba(40,52,110,.18);
+  --cx-mesh:radial-gradient(900px 520px at 0% -10%,rgba(99,102,241,.10),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(8,145,178,.10),transparent 58%);
+  --cx-number-grad:linear-gradient(180deg,#0c1530,#4f46e5);
+}
+/* ---------- Night (default) ---------- */
+@media screen{
+  html[data-cx-theme="dark"]{
+    --cx-ink:#eaf0ff;--cx-ink-2:#c5cff0;--cx-muted:#8f9cc0;
+    --cx-paper:#04060d;--cx-surface:rgba(255,255,255,.045);--cx-surface-solid:#0a1020;--cx-surface-2:rgba(255,255,255,.07);
+    --cx-line:rgba(165,180,255,.15);--cx-line-soft:rgba(165,180,255,.09);--cx-line-strong:rgba(165,180,255,.34);--cx-hover:rgba(165,180,255,.09);
+    --cx-brass:#a5b4fc;--cx-brass-deep:#a5b4fc;
+    --cx-teal:#22d3ee;--cx-teal-deep:#67e8f9;--cx-teal-soft:rgba(34,211,238,.12);
+    --cx-ring:rgba(34,211,238,.45);--cx-overlay:rgba(2,4,12,.74);
+    --cx-accent-grad:linear-gradient(135deg,#22d3ee 0%,#818cf8 100%);--cx-on-accent:#04121a;
+    --cx-glow:0 0 0 1px rgba(34,211,238,.38),0 10px 30px rgba(99,102,241,.30);
+    --cx-shadow-sm:0 8px 28px rgba(0,0,0,.40);--cx-shadow:0 30px 80px rgba(0,0,0,.65);
+    --cx-blur:blur(18px) saturate(150%);
+    --cx-mesh:radial-gradient(1000px 600px at 4% -10%,rgba(124,92,255,.22),transparent 62%),radial-gradient(900px 560px at 100% 0%,rgba(34,211,238,.15),transparent 58%),radial-gradient(900px 500px at 50% 115%,rgba(99,102,241,.10),transparent 60%);
+    --cx-number-grad:linear-gradient(180deg,#ffffff 0%,#a5b4fc 100%);
+  }
+  html[data-cx-theme="dark"]{background:#04060d}
+  html[data-cx-theme="dark"] ::selection{background:rgba(34,211,238,.35)}
+}
+html body{font-family:var(--cx-font)!important;letter-spacing:-.005em}
+/* faint technical grid behind everything */
+@media screen{
+  html[data-cx-theme="dark"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+    background-image:linear-gradient(rgba(165,180,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(165,180,255,.045) 1px,transparent 1px);background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%)}
+}
+h1,h2,h3{letter-spacing:-.02em}
+
+/* ---------- Top bar + sidebar ---------- */
+@media screen{
+  html body .topbar{background:var(--cx-surface)!important;-webkit-backdrop-filter:var(--cx-blur,none);backdrop-filter:var(--cx-blur,none);border-bottom:1px solid var(--cx-line)!important;box-shadow:0 1px 0 rgba(34,211,238,.10),0 12px 40px -20px rgba(99,102,241,.35)!important}
+  html body .sidebar{background:var(--cx-surface)!important;-webkit-backdrop-filter:var(--cx-blur,none);backdrop-filter:var(--cx-blur,none);border-right:1px solid var(--cx-line)!important}
+  html body .sidebar button,html body .sidebar a{border-radius:14px!important;transition:background .18s,box-shadow .18s,transform .18s}
+  html body .sidebar button:hover{background:var(--cx-hover)!important}
+  html body .sidebar button.primary,html body .sidebar .chordio-sidebar-action.primary,html body .sidebar button.active{background:var(--au-grad)!important;color:#04121a!important;box-shadow:0 10px 28px -8px rgba(99,102,241,.55)!important;border-color:transparent!important}
+}
+html body .chordio-name-accent{background:var(--au-grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important}
+
+/* ---------- Cards ---------- */
+@media screen{
+  html body .dashboard{gap:12px!important;background:none!important;border:0!important;box-shadow:none!important}
+  html body .dashboard .card,html body .song-card,html body .chordio-quick,html body .cq-card,html body .cp-card,html body .settings-card,html body .settings-metric,html body .card{
+    border-radius:var(--au-radius)!important;border:1px solid var(--cx-line)!important;background:var(--cx-surface)!important;
+    -webkit-backdrop-filter:var(--cx-blur,none);backdrop-filter:var(--cx-blur,none);box-shadow:var(--cx-shadow-sm)!important;transition:transform .2s,border-color .2s,box-shadow .2s}
+  html body .song-card:hover,html body .dashboard .card:hover{transform:translateY(-2px);border-color:var(--cx-line-strong)!important;box-shadow:0 16px 44px -14px rgba(99,102,241,.40)!important}
+  html body .dashboard .card .number{background:var(--cx-number-grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800;letter-spacing:-.03em}
+}
+/* ---------- Buttons ---------- */
+@media screen{
+  html body .open-song,html body button.primary,html body .settings-primary,html body .cq-btns button:first-child,html body .cp-add button{
+    background:var(--au-grad)!important;color:#04121a!important;border:0!important;border-radius:12px!important;font-weight:800!important;letter-spacing:.01em;
+    box-shadow:0 8px 24px -8px rgba(99,102,241,.6)!important;transition:transform .15s,box-shadow .2s,filter .2s}
+  html body .open-song:hover,html body button.primary:hover,html body .settings-primary:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 12px 30px -8px rgba(34,211,238,.55)!important}
+  html body .open-song:active,html body button.primary:active{transform:scale(.97)}
+  html[data-cx-theme="light"] body .open-song,html[data-cx-theme="light"] body button.primary{color:#fff!important}
+  html body input[type=text],html body input[type=search],html body input[type=email],html body input[type=password],html body input[type=number],html body input[type=date],html body select,html body textarea{
+    border-radius:12px!important;transition:border-color .15s,box-shadow .15s}
+  html body input:focus,html body select:focus,html body textarea:focus{outline:none!important;border-color:var(--au-cyan)!important;box-shadow:0 0 0 3px var(--cx-ring)!important}
+  html body :focus-visible{outline:2px solid var(--au-cyan);outline-offset:2px}
+}
+/* ---------- Service planner / panels ---------- */
+@media screen{
+  html body #servicePanel,html body .song-editor-panel .song-editor-shell,html body #allSongsPanel>div{border-radius:24px!important;border:1px solid var(--cx-line)!important;background:var(--cx-surface-solid)!important;box-shadow:var(--cx-shadow)!important}
+  html body #servicePanel .service-item{border-radius:16px!important}
+  html body .chordio-service-status{border-radius:999px!important}
+}
+/* ---------- Settings ---------- */
+html body .settings-metric strong,html body .permission-state,html body .settings-metric .permission-value{font-family:var(--cx-font)!important;letter-spacing:0!important;background:none!important;font-size:18px!important;font-weight:800!important}
+/* ---------- Login / register ---------- */
+@media screen{
+  html[data-cx-theme="dark"] body .auth-container,html[data-cx-theme="dark"] body .login-container,html[data-cx-theme="dark"] body .register-container,html[data-cx-theme="dark"] body .auth-card,html[data-cx-theme="dark"] body .login-card{
+    border-radius:28px!important;background:var(--cx-surface)!important;border:1px solid var(--cx-line-strong)!important;-webkit-backdrop-filter:var(--cx-blur);backdrop-filter:var(--cx-blur);box-shadow:0 0 0 1px rgba(34,211,238,.10),0 40px 100px -20px rgba(99,102,241,.45)!important}
+  html body .auth-container button,html body .login-container button,html body .auth-card button{border-radius:14px!important}
+}
+/* ---------- Song page ---------- */
+@media screen{
+  html body .song-page-card,html body .song-page,html body #songPage{border-radius:24px}
+  html[data-cx-theme="dark"] body{--song-glow:0 30px 90px -30px rgba(99,102,241,.55)}
+}
+/* ---------- Multi Screen: EasyWorship greys -> midnight glass ---------- */
+@media screen{
+  html body #multiScreenControl#multiScreenControl.ew{background:#05070f!important;--cx-paper:#05070f;--cx-surface:#0b1122;--cx-surface-solid:#0b1122;--cx-surface-2:#111a33;--cx-line:rgba(165,180,255,.16);--cx-line-strong:rgba(165,180,255,.34);--cx-line-soft:rgba(165,180,255,.10);--cx-hover:rgba(165,180,255,.10);--cx-ink:#eaf0ff;--cx-ink-2:#c5cff0;--cx-muted:#8f9cc0;--ew-bar:linear-gradient(#111a33,#0b1122);--ew-accent:#22d3ee;--ew-panel:#070b17}
+  html body #multiScreenControl#multiScreenControl.ew .multi-screen-head{background:#070b17!important;border-bottom:1px solid rgba(165,180,255,.16)!important}
+  #ewToolbar{background:linear-gradient(180deg,#121b36,#0b1122)!important;border-bottom:1px solid rgba(165,180,255,.18)!important;box-shadow:0 10px 40px -20px rgba(99,102,241,.5)}
+  #ewToolbar .ew-sep{background:rgba(165,180,255,.16)!important;box-shadow:none!important}
+  #ewToolbar button:hover{background:rgba(165,180,255,.12)!important;border-color:rgba(165,180,255,.3)!important;border-radius:10px!important}
+  html body #multiScreenControl#multiScreenControl.ew #ewLibrary,html body #multiScreenControl#multiScreenControl.ew .ew-body,html body #multiScreenControl#multiScreenControl.ew .ew-side{background:#080d1b!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-side{border-right:1px solid rgba(165,180,255,.14)!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-status{background:#060913!important;color:#8f9cc0!important;border-top:1px solid rgba(165,180,255,.12)!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-side button.on{background:linear-gradient(90deg,rgba(34,211,238,.22),rgba(129,140,248,.10))!important;box-shadow:inset 3px 0 0 #22d3ee}
+  html body #multiScreenControl#multiScreenControl.ew .ew-song:hover td{background:rgba(129,140,248,.10)!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-song.sel td{background:rgba(34,211,238,.14)!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-song .ew-add,html body #multiScreenControl#multiScreenControl.ew .ew-add{background:var(--au-grad)!important;color:#04121a!important;border:0!important;font-weight:800}
+  html body #multiScreenControl#multiScreenControl.ew .multi-service-song{border-radius:12px!important;margin:4px 6px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(165,180,255,.12)!important}
+  html body #multiScreenControl#multiScreenControl.ew .multi-section-head{background:rgba(255,255,255,.03)!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-home{background:var(--au-grad)!important;color:#04121a!important}
+}
+/* ---------- Mobile bottom bar / phone ---------- */
+@media (max-width:820px){
+  .cm-nav{background:rgba(6,9,19,.9)!important;border-top:1px solid rgba(165,180,255,.18)!important}
+  .cm-nav button.on{color:#67e8f9!important}
+  .cm-nav button.add .i{background:var(--au-grad)!important;box-shadow:0 8px 22px rgba(99,102,241,.55)!important}
+}
+/* reduce motion */
+@media (prefers-reduced-motion:reduce){html body *{transition:none!important}}
+
+/* ===== Multi Screen: remaining greys -> midnight glass ===== */
+@media screen{
+html body #multiScreenControl#multiScreenControl.ew .multi-service-column,
+html body #multiScreenControl#multiScreenControl.ew .multi-main-panel,
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-column,
+html body #multiScreenControl#multiScreenControl.ew #multiServiceSongList,
+html body #multiScreenControl#multiScreenControl.ew .multi-control-layout,
+html body #multiScreenControl#multiScreenControl.ew #msTransport,
+html body #multiScreenControl#multiScreenControl.ew #msNavbar{background:#080d1b!important}
+html body #multiScreenControl#multiScreenControl.ew .ms-card,
+html body #multiScreenControl#multiScreenControl.ew .multi-screen-preview-card,
+html body #multiScreenControl#multiScreenControl.ew .multi-part-preview-section,
+html body #multiScreenControl#multiScreenControl.ew #multiSectionButtons,
+html body #multiScreenControl#multiScreenControl.ew #multiBackgroundSettingsPanel,
+html body #multiScreenControl#multiScreenControl.ew .multi-top-center-panel{background:rgba(255,255,255,.045)!important;border-color:rgba(165,180,255,.14)!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-preview-settings-button,
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-edit,
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-delete,
+html body #multiScreenControl#multiScreenControl.ew .multi-part-preview-hide,
+html body #multiScreenControl#multiScreenControl.ew .song-num,
+html body #multiScreenControl#multiScreenControl.ew #multiScreenClose,
+html body #multiScreenControl#multiScreenControl.ew #chordioLiveToggle,
+html body #multiScreenControl#multiScreenControl.ew #msClock,
+html body #multiScreenControl#multiScreenControl.ew #msNextUp,
+html body #multiScreenControl#multiScreenControl.ew #msSeg,
+html body #multiScreenControl#multiScreenControl.ew #msPrev,
+html body #multiScreenControl#multiScreenControl.ew #multiBackgroundSettingsToggle,
+html body #multiScreenControl#multiScreenControl.ew #multiChangeServiceButton,
+html body #multiScreenControl#multiScreenControl.ew #multiEditServiceButton,
+html body #multiScreenControl#multiScreenControl.ew .multi-bg-library,
+html body #multiScreenControl#multiScreenControl.ew .ew-badge{background:rgba(255,255,255,.07)!important;border:1px solid rgba(165,180,255,.16)!important;color:#eaf0ff!important;border-radius:10px!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-preview-settings-button:hover,
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-edit:hover,
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song-delete:hover,
+html body #multiScreenControl#multiScreenControl.ew .multi-part-preview-hide:hover,
+html body #multiScreenControl#multiScreenControl.ew .song-num:hover,
+html body #multiScreenControl#multiScreenControl.ew #multiScreenClose:hover,
+html body #multiScreenControl#multiScreenControl.ew #chordioLiveToggle:hover,
+html body #multiScreenControl#multiScreenControl.ew #msClock:hover,
+html body #multiScreenControl#multiScreenControl.ew #msNextUp:hover,
+html body #multiScreenControl#multiScreenControl.ew #msSeg:hover,
+html body #multiScreenControl#multiScreenControl.ew #msPrev:hover,
+html body #multiScreenControl#multiScreenControl.ew #multiBackgroundSettingsToggle:hover,
+html body #multiScreenControl#multiScreenControl.ew #multiChangeServiceButton:hover,
+html body #multiScreenControl#multiScreenControl.ew #multiEditServiceButton:hover,
+html body #multiScreenControl#multiScreenControl.ew .multi-bg-library:hover,
+html body #multiScreenControl#multiScreenControl.ew .ew-badge:hover{background:rgba(129,140,248,.2)!important;border-color:rgba(129,140,248,.5)!important}
+html body #multiScreenControl#multiScreenControl.ew select,
+html body #multiScreenControl#multiScreenControl.ew input[type=text],
+html body #multiScreenControl#multiScreenControl.ew input[type=search],
+html body #multiScreenControl#multiScreenControl.ew input[type=number],
+html body #multiScreenControl#multiScreenControl.ew input[type=url],
+html body #multiScreenControl#multiScreenControl.ew textarea{background:#0d1530!important;border:1px solid rgba(165,180,255,.2)!important;color:#eaf0ff!important;border-radius:10px!important}
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song.active.active .song-num{background:#22d3ee!important;color:#04121a!important;border-color:transparent!important}
+html body #multiScreenControl#multiScreenControl.ew button.ew-add,html body #multiScreenControl#multiScreenControl.ew td .ew-add{background:var(--au-grad)!important;color:#04121a!important;border:0!important;font-weight:800!important}
+html body #multiScreenControl#multiScreenControl.ew td:last-child{background:transparent!important}
+}
+
+/* ===== Home: tidy new cards ===== */
+html body .song-card .open-song{background:var(--au-grad)!important;color:#04121a!important}
+html[data-cx-theme="light"] body .song-card .open-song{color:#fff!important}
+#cpHome .cp-check ul{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px 16px}
+#cpHome .cp-check label{min-height:36px}
+.dashboard .card .number{font-family:var(--cx-font)!important;font-variant-numeric:tabular-nums}
+
+html body #songGrid .song-card .open-song{background:var(--au-grad)!important}
+html body #multiScreenControl#multiScreenControl.ew td.ew-add button{background:var(--au-grad)!important;color:#04121a!important;border:0!important;font-weight:800!important;border-radius:8px!important}
+
+/* ===== every remaining primary action uses the Aurora gradient ===== */
+@media screen{
+  html body #loginBtn,html body #registerBtn,html body #loginAccountBtn,html body #saveSongEditor,html body #newServiceFromPlanner,html body .planner-add-icon,
+  html body .start-multi-screen-service-btn,html body .cxt-launcher,html body .cxt-primary,html body .editor-primary{
+    background:var(--au-grad)!important;color:#04121a!important;border:0!important;box-shadow:0 8px 24px -8px rgba(99,102,241,.6)!important}
+  html body #loginBtn:hover,html body .cxt-launcher:hover,html body #newServiceFromPlanner:hover{filter:brightness(1.1)}
+  html[data-cx-theme="light"] body #loginBtn,html[data-cx-theme="light"] body #registerBtn{color:#fff!important}
+  html body #multiScreenControl#multiScreenControl.ew .ew-add,html body #multiScreenControl#multiScreenControl.ew td.ew-add,html body #multiScreenControl#multiScreenControl.ew tr.ew-song td.ew-add{background:transparent!important}
+}
+
+/* settings: give plain info cards the same inner spacing as the others */
+html body .settings-card:has(>.settings-card-title){padding:18px 22px!important}
+html body .settings-card>.settings-card-title{margin-bottom:6px;font-weight:800}

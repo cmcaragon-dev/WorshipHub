@@ -1,0 +1,19 @@
+/* Ministry Schedule - Aurora skin (screen only; the printed schedules keep their own elegant format) */
+@media screen{
+  body{background:#f3f5fc;background-image:radial-gradient(900px 480px at 0% -10%,rgba(99,102,241,.10),transparent 60%),radial-gradient(800px 460px at 100% 0%,rgba(8,145,178,.10),transparent 58%);background-attachment:fixed;font-family:Inter,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+  .mn-head{background:linear-gradient(120deg,#070b17 0%,#121a3a 60%,#1b1f4d 100%)!important;box-shadow:0 12px 40px -18px rgba(99,102,241,.6);border-bottom:1px solid rgba(165,180,255,.18)}
+  .mn-save{color:#67e8f9!important}
+  .mn-btn{border-radius:12px!important;transition:transform .15s,box-shadow .2s,background .2s}
+  .mn-btn.primary,.mn-tabs button.on,.mn-task[aria-pressed=true],.mn-seq .pri{background:linear-gradient(135deg,#0891b2,#6366f1)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 22px -8px rgba(99,102,241,.6)}
+  .mn-btn.primary:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .mn-seq .n,.mn-md h4 i{background:linear-gradient(135deg,#0891b2,#6366f1)!important}
+  .mn-mrow.on{border-color:#6366f1!important;background:#eef2ff!important;box-shadow:0 0 0 2px #c7d2fe inset!important}
+  .mn-mrow:hover{border-color:#a5b4fc!important}
+  .mn-seqsum{color:#4f46e5!important}
+  .mn-tabs button,.mn-kind button{border-radius:999px!important}
+  .mn-kind button.on{background:#0c1530!important;border-color:#0c1530!important}
+  .mn-card,.mn-mrow,.mn-md section,.mn-sched,.mn-box{border-radius:16px}
+  .mn-dlg .box{border-radius:22px!important;box-shadow:0 30px 80px -20px rgba(40,52,110,.55)!important}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1!important;box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+  .mn-dlg .mn-btn.wa{background:#16a34a!important;box-shadow:none}
+}
