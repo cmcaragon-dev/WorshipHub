@@ -1,22 +1,7 @@
-/* Song last-used badge, quick key picker */
-#cpHome{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 14px}
-#cpHome[hidden]{display:none}
-.cp-card{background:var(--cx-surface,#121722);border:1px solid var(--cx-line,rgba(255,255,255,.1));border-radius:16px;padding:14px 16px;color:var(--cx-text,#e9eef8)}
-.cp-card>small,.cp-warn small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#22d3ee;margin-bottom:8px}
-.cp-warn{border-color:rgba(251,191,36,.45)}.cp-warn small{color:#fbbf24}
-.cp-warn b{display:block;margin-bottom:6px}
-.cp-warn ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cp-warn li{display:flex;justify-content:space-between;gap:10px;font-size:14px}.cp-warn li em{font-style:normal;color:#fbbf24;font-size:12px;white-space:nowrap}
-.cp-row{display:flex;gap:8px;margin-top:8px}
-.cp-btn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(34,211,238,.5);background:rgba(34,211,238,.12);color:inherit;font-weight:700;cursor:pointer}
-/* last used badge */
-.cp-used{display:inline-block;margin:2px 0 0 8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(148,163,184,.16);color:#94a3b8;white-space:nowrap;vertical-align:middle}
-.cp-used.warn{background:rgba(251,191,36,.16);color:#fbbf24}
-.song-card>.cp-used{margin:0 0 8px}
+/* Quick key picker */
 /* key picker */
 select.cp-key{min-height:30px;border-radius:8px;border:1px solid rgba(34,211,238,.45);background:rgba(34,211,238,.1);color:inherit;font-weight:800;font-size:13px;padding:0 6px;cursor:pointer}
 select.cp-key.cp-saved{box-shadow:0 0 0 2px #22d3ee}
 select.cp-key option{color:#111;background:#fff}
 
-html[data-cx-theme="light"] .cp-card{background:#fff;color:#172a3a;border-color:#dbe3ea}
-@media (max-width:820px){html.cm-index #cpHome{grid-template-columns:1fr}}
 

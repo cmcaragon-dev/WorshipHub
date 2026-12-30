@@ -1216,6 +1216,32 @@ function showSongsLoadingState(){
 }
 showSongsLoadingState();
 
+const SONGS_PER_PAGE = 20;
+let songPage = 1, songPageQuery = "", songPageList = [];
+
+function renderSongPager(pages){
+    const grid = document.getElementById("songGrid");
+    let nav = document.getElementById("songPager");
+    if (!nav) {
+        nav = document.createElement("nav");
+        nav.id = "songPager";
+        nav.setAttribute("aria-label", "Song pages");
+        grid.insertAdjacentElement("afterend", nav);
+        nav.addEventListener("click", e => {
+            const b = e.target.closest("button[data-page]");
+            if (!b || b.disabled) return;
+            songPage = Number(b.dataset.page);
+            renderSongs(songPageList);
+            grid.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+    const button = (page, text, label, off) => `<button type="button" data-page="${page}" aria-label="${label}"${page === songPage && text === page ? ' aria-current="page"' : ""}${off ? " disabled" : ""}>${text}</button>`;
+    nav.innerHTML = pages < 2 ? "" :
+        button(songPage - 1, "‹", "Previous page", songPage === 1) +
+        Array.from({ length: pages }, (_, i) => button(i + 1, i + 1, `Page ${i + 1}`)).join("") +
+        button(songPage + 1, "›", "Next page", songPage === pages);
+}
+
 function renderSongs(songList) {
     const songGrid = document.getElementById("songGrid");
     if (!songGrid) return;
@@ -1234,7 +1260,15 @@ function renderSongs(songList) {
             { sensitivity: "base", numeric: true }
         )
     );
-    songGrid.innerHTML = list.map(song => `
+    // a new search starts again at page 1; other refreshes keep the current page
+    const query = String(document.getElementById("searchBox")?.value || "").trim().toLowerCase();
+    if (query !== songPageQuery) { songPageQuery = query; songPage = 1; }
+    songPageList = songList;
+    const pages = Math.max(1, Math.ceil(list.length / SONGS_PER_PAGE));
+    songPage = Math.min(Math.max(1, songPage), pages);
+    renderSongPager(pages);
+
+    songGrid.innerHTML = list.slice((songPage - 1) * SONGS_PER_PAGE, songPage * SONGS_PER_PAGE).map(song => `
         <div class="song-card" data-song-id="${escapeHtml(song.id)}">
             <h3>${escapeHtml(song.title || "Untitled Song")}</h3>
             <p><strong>Artist:</strong> ${escapeHtml(song.artist || "—")}</p>

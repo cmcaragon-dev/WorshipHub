@@ -546,7 +546,7 @@ async function cardToPng(card) {
   const W = 1080, P = 60, logo = await imgData(roster.logo || "images/jfcm-logo.png");
   const c = document.createElement("canvas"); c.width = W; const g = c.getContext("2d");
   // measure first
-  const items = []; let y = 250;
+  const items = []; let y = 262;
   card.sections.forEach(sec => {
     if (sec.heading) { items.push({ t: "h", text: sec.heading, y }); y += 70; }
     sec.rows.forEach(([k, v]) => {
@@ -617,7 +617,7 @@ function shareMember(m, rows) {
   openShareDialog("Share " + m.name + "'s schedule", keys.map(k => ({ id: k, label: head(k) + " — " + by[k].tasks.join(", "), on: by[k].date >= today })), ids => [{ kicker: roster.church || CHURCH_FULL_NAME, title: m.name, sub: "My assignments", sections: keys.filter(k => ids.includes(k)).map(k => ({ heading: head(k), rows: by[k].tasks.map(t => [t, ""]) })) }]);
 }
 
-/* ---------- Remind members: one personal message per member (WhatsApp / copy) ---------- */
+/* ---------- Remind members: one personal image per member ---------- */
 function remindData(ids) {
   const by = {}; const roles = curRoles();
   sortedDates().filter(d => ids.includes(d.id)).forEach(d => roles.forEach(r => {
@@ -626,10 +626,11 @@ function remindData(ids) {
   }));
   return Object.values(by).sort((a, b) => a.m.name.localeCompare(b.m.name));
 }
-function remindText(item, title) {
-  const kind = (KINDS[cur.kind] || KINDS.music).label;
-  const lines = Object.keys(item.dates).sort().map(iso => { const x = item.dates[iso]; return `📅 ${longDate(iso)}${x.mode ? " (" + (x.mode === "online" ? "Online" : "Face to face") + ")" : ""}${x.label ? " — " + x.label : ""}\n   • ${x.tasks.join(", ")}`; });
-  return `Hi ${item.m.name}! 🙏\nFriendly reminder of your ${kind} assignment${lines.length > 1 ? "s" : ""} — ${title}:\n\n${lines.join("\n")}\n\nIf you can't make it, please tell the coordinator early so we can find a replacement. God bless! ✝️\n— ${roster.church || CHURCH_FULL_NAME}`;
+/* one image per member, drawn exactly like the Share image */
+function remindCard(item, title) {
+  const sections = Object.keys(item.dates).sort().map(iso => { const x = item.dates[iso];
+    return { heading: longDate(iso) + (x.mode ? " (" + (x.mode === "online" ? "Online" : "Face to face") + ")" : "") + (x.label ? " — " + x.label : ""), rows: x.tasks.map(t => [t, ""]) }; });
+  return { kicker: roster.church || CHURCH_FULL_NAME, title: item.m.name, sub: title, sections };
 }
 function waNumber(raw, cc) {
   let d = String(raw || "").replace(/[^\d+]/g, ""); if (!d) return "";
@@ -643,12 +644,12 @@ function remindMembers() {
   const today = fmtISO(new Date()); const title = cur.title || cur.name || "Schedule";
   const old = $("#mnDlg"); if (old) old.remove();
   const el = document.createElement("div"); el.id = "mnDlg"; el.className = "mn-dlg";
-  el.innerHTML = `<div class="box" role="dialog" aria-label="Remind members"><h3>🔔 Remind members</h3><p>1. Choose the dates. 2. Tap <b>WhatsApp</b> next to each member — their own message opens ready to send.</p>
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Remind members"><h3>🔔 Remind members</h3><p>1. Choose the dates. 2. Tap <b>Send image</b> next to each member.</p>
     <div class="ops"><button type="button" class="mn-btn" data-all>Select all</button><button type="button" class="mn-btn" data-up>Upcoming</button><button type="button" class="mn-btn" data-none>None</button></div>
     <div class="lst">${ds.map(d => `<label><input type="checkbox" value="${esc(d.id)}" ${d.date >= today ? "checked" : ""}> ${esc(longDate(d.date) + (d.label ? " — " + d.label : ""))}</label>`).join("")}</div>
     <label class="mn-cc">Country code for numbers that start with 0 <input id="mnCC" inputmode="numeric" placeholder="e.g. 966 or 63" value="${esc(localStorage.getItem("mn-cc") || "")}"></label>
     <div class="mn-rm" id="mnRmList"></div>
-    <div class="act"><button type="button" class="mn-btn" data-cancel>Close</button><button type="button" class="mn-btn" data-copyall>📋 Copy all messages</button></div><p class="msg" style="min-height:1em"></p></div>`;
+    <div class="act"><button type="button" class="mn-btn" data-cancel>Close</button><button type="button" class="mn-btn" data-dlall>⬇ Download all images</button></div><p class="msg" style="min-height:1em"></p></div>`;
   document.body.appendChild(el);
   const msg = t => { $(".msg", el).textContent = t; };
   const ids = () => $$(".lst input:checked", el).map(i => i.value);
@@ -658,8 +659,9 @@ function remindMembers() {
     if (!data.length) { box.innerHTML = '<div class="mn-empty">No members are assigned on the chosen dates.</div>'; return; }
     box.innerHTML = data.map((it, i) => { const n = waNumber(it.m.phone, cc()); const cnt = Object.keys(it.dates).length;
       return `<div class="row"><div><b>${esc(it.m.name)}</b><small>${cnt} date${cnt > 1 ? "s" : ""}${it.m.phone ? " · " + esc(it.m.phone) : " · no number saved"}</small></div>
-      ${n ? `<a class="mn-btn wa" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(remindText(it, title))}">💬 WhatsApp</a>` : `<span class="mn-btn off" title="${it.m.phone ? "Add a country code above" : "Add a phone number in Members"}">No number</span>`}
-      <button type="button" class="mn-btn" data-copy="${i}">📋</button></div>`; }).join("");
+      <button type="button" class="mn-btn primary" data-send="${i}">📤 Send image</button>
+      <button type="button" class="mn-btn" data-dl="${i}" title="Download image" aria-label="Download image">⬇</button>
+      ${n ? `<a class="mn-btn wa" target="_blank" rel="noopener" href="https://wa.me/${n}">💬 Chat</a>` : `<span class="mn-btn off" title="${it.m.phone ? "Add a country code above" : "Add a phone number in Members"}">No number</span>`}</div>`; }).join("");
   }
   paint();
   el.addEventListener("input", e => { if (e.target.id === "mnCC") { localStorage.setItem("mn-cc", e.target.value.trim()); } paint(); });
@@ -668,9 +670,24 @@ function remindMembers() {
     if (e.target.closest("[data-all]")) { $$(".lst input", el).forEach(i => i.checked = true); return paint(); }
     if (e.target.closest("[data-none]")) { $$(".lst input", el).forEach(i => i.checked = false); return paint(); }
     if (e.target.closest("[data-up]")) { $$(".lst input", el).forEach(i => { const d = ds.find(x => x.id === i.value); i.checked = d && d.date >= today; }); return paint(); }
-    const copy = async t => { try { await navigator.clipboard.writeText(t); } catch (_) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } };
-    const one = e.target.closest("[data-copy]"); if (one) { await copy(remindText(remindData(ids())[+one.dataset.copy], title)); return msg("Message copied ✓"); }
-    if (e.target.closest("[data-copyall]")) { const all = remindData(ids()); if (!all.length) return msg("Nothing to copy."); await copy(all.map(it => remindText(it, title)).join("\n\n————————\n\n")); msg("All messages copied ✓"); }
+    const send = e.target.closest("[data-send]"), dl = e.target.closest("[data-dl]"), all = e.target.closest("[data-dlall]");
+    if (!send && !dl && !all) return;
+    const data = remindData(ids()); if (!data.length) return msg("Choose at least one date.");
+    const fileName = it => fileSafe(it.m.name + " - " + title) + ".png";
+    const save = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+    try {
+      msg("Creating image…");
+      if (all) { for (const it of data) { save(await cardToPng(remindCard(it, title)), fileName(it)); await new Promise(r => setTimeout(r, 350)); } return msg("Downloaded ✓"); }
+      const it = data[+(send ? send.dataset.send : dl.dataset.dl)];
+      const png = cardToPng(remindCard(it, title));
+      if (dl) { save(await png, fileName(it)); return msg("Downloaded ✓"); }
+      // phones (and some computers): the share sheet, where WhatsApp / Messenger take the picture
+      if (navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] })) {
+        await navigator.share({ files: [new File([await png], fileName(it), { type: "image/png" })] }); return msg("Shared ✓");
+      }
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); msg("Image copied ✓ — tap Chat, then paste (Ctrl+V)."); }
+      catch (_) { save(await png, fileName(it)); msg("Image downloaded ✓ — tap Chat, then attach it."); }
+    } catch (err) { msg(err && err.name === "AbortError" ? "" : "Could not send: " + (err.message || err)); }
   });
 }
 

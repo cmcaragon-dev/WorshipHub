@@ -206,3 +206,9 @@ html body #multiScreenControl#multiScreenControl.ew td.ew-add button{background:
 /* settings: give plain info cards the same inner spacing as the others */
 html body .settings-card:has(>.settings-card-title){padding:18px 22px!important}
 html body .settings-card>.settings-card-title{margin-bottom:6px;font-weight:800}
+
+/* song card page numbers */
+html body #songPager{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0}
+html body #songPager button{min-width:40px;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--cx-line,#cbd5e1)!important;background:var(--cx-surface,#fff)!important;color:var(--cx-text,#172a3a)!important;font-weight:700;cursor:pointer}
+html body #songPager button[aria-current="page"]{background:var(--au-grad,#0f766e)!important;color:#04121a!important;border-color:transparent!important}
+html body #songPager button:disabled{opacity:.4;cursor:default}
