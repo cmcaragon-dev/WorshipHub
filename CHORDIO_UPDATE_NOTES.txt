@@ -215,3 +215,12 @@ v3.32 - Readable list highlight, Quick access, favourites, auto-scroll, service 
 - Song page: star button to favourite a song; Auto-scroll (Space to start/stop, + / - for speed) on computers.
 - Multi Screen: service timer in the toolbar (click = start / pause, double-click = reset); "/" jumps to the song search.
 - Files: css/chordio-list-contrast.css, css/chordio-quick.css, js/chordio-quick.js. Service worker cache v39.
+
+v3.33 - Service checklist, song usage, key picker, band setlist, member reminders, Aurora redesign
+- Service checklist: tick "Slides ready", "Band rehearsed", "Sound check" and more. Shown on Home for the next service and inside each service in the Service Planner (add / remove your own items). Saved with the service.
+- Song usage: song cards (Home) and the Multi Screen song library show "Used 10 days ago" / "Planned <date>". A warning badge appears when a song was used in the last 2 weeks. Home also lists songs in the next service that were used in the last 2 weeks.
+- Quick key picker: change a song's key straight from the Service Planner list (no need to open the song). Saved automatically.
+- Band setlist: "Band setlist" button in each service (and on Home) prints ONE page: numbered songs, artist and big keys.
+- Remind members (Ministry Schedule): pick dates, then tap WhatsApp next to each member - their own dates and tasks are filled in. Numbers starting with 0 use the country code typed in the dialog. Copy buttons for one or all.
+- Redesign "Aurora": midnight glass surfaces, cyan-to-indigo accent, soft glow, refined type; Home, song page, Multi Screen, Settings, login, Ministry Schedule and the phone remote. Day mode follows the same palette. (css/chordio-future.css, css/ministry-future.css)
+- Files: js/chordio-plus.js, js/chordio-plus-ms.js, css/chordio-plus.css. Service worker cache v40.

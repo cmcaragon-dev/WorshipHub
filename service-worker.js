@@ -7,7 +7,7 @@
  *  - Bump VERSION on every release. The old caches are deleted and the open pages are told to reload.
  *  - Installing never fails because one file is missing; each file is stored on its own.
  */
-const VERSION = 'v39';
+const VERSION = 'v40';
 const CACHE = 'chordio-shell-' + VERSION;
 const RUNTIME = 'chordio-runtime-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -49,6 +49,11 @@ const SHELL = [
   "./css/chordio-editor-fix.css",
   "./css/chordio-list-contrast.css",
   "./css/chordio-quick.css",
+  "./css/chordio-plus.css",
+  "./css/chordio-future.css",
+  "./css/ministry-future.css",
+  "./js/chordio-plus.js",
+  "./js/chordio-plus-ms.js",
   "./js/chordio-quick.js",
   "./css/chordio-mobile.css",
   "./js/chordio-mobile.js",
