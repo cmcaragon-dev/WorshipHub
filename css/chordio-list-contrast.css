@@ -1,0 +1,32 @@
+/* Readable highlight for the Service Planner list (Home) and the Multi Screen service list.
+   One style for both: soft teal tint + accent edge, text stays light. Loaded last. */
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover,
+html[data-cx-theme="dark"] body #servicePanel .service-header:focus,
+html[data-cx-theme="dark"] body #servicePanel .service-header:focus-visible,
+html[data-cx-theme="dark"] body #servicePanel .service-item.open>.service-header,
+html[data-cx-theme="dark"] body #servicePanel .service-item.active>.service-header{
+  background:linear-gradient(90deg,rgba(45,212,191,.20),rgba(45,212,191,.07))!important;
+  box-shadow:inset 4px 0 0 #2dd4bf!important;color:#f8fafc!important;outline:none!important}
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .service-name-text,
+html[data-cx-theme="dark"] body #servicePanel .service-header:focus .service-name-text,
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .service-title{color:#f8fafc!important}
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .service-count,
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .chordio-service-date,
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .chordio-service-song-count{color:#cbd5e1!important}
+html[data-cx-theme="dark"] body #servicePanel .service-header:hover .service-arrow{color:#2dd4bf!important}
+/* light theme: keep the soft cream hover but make sure the text is dark */
+html[data-cx-theme="light"] body #servicePanel .service-header:hover .service-name-text{color:#172a3a!important}
+
+/* ---- Multi Screen: service song list ---- */
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song.active.active,
+html body #multiScreenControl#multiScreenControl.ew .multi-service-song.current.current,
+html body #multiScreenControl#multiScreenControl .multi-service-song.active.active{
+  background:linear-gradient(90deg,rgba(45,212,191,.24),rgba(45,212,191,.08))!important;
+  box-shadow:inset 4px 0 0 #2dd4bf!important;color:#f8fafc!important;border-color:rgba(45,212,191,.5)!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song.active .song-name{color:#fff!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song.active .song-meta{color:#99f6e4!important;opacity:1!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song:not(.active):hover{
+  background:rgba(255,255,255,.07)!important;color:#f8fafc!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song:not(.active):hover .song-name{color:#fff!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song:not(.active):hover .song-meta{color:#cbd5e1!important}
+html body #multiScreenControl#multiScreenControl .multi-service-song.active .song-num{background:#2dd4bf!important;color:#06201c!important}

@@ -2,6 +2,8 @@
    ticks "Open CHORDIO in the Multi Screen" in Settings. Loaded first in index.html. */
 (function () {
   try {
+    // One-time: an older version could save "start in Multi Screen" automatically. Home is the landing page.
+    if (!localStorage.getItem("chordio-start-reset-v2")) { localStorage.setItem("chordio-start-reset-v2", "1"); localStorage.setItem("chordio-start-mode", "home"); }
     var p = new URLSearchParams(location.search);
     if (p.has("home") || location.hash || p.has("nostart")) { sessionStorage.setItem("chordio-home", "1"); return; } // came for the dashboard (or a #link such as #new-song)
     if (sessionStorage.getItem("chordio-home") === "1") return;                  // already chose Home during this visit
